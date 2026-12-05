@@ -1,0 +1,18 @@
+{
+  "files_dir": "C:/Users/UTENTE/AppData/Roaming/MetaQuotes/Terminal/Common/Files/XAI",
+  "port": 8765,
+  "cycle_s": 5,
+  "brain": {
+    "symbol": "XAUUSD",
+    "digits": 2,
+    "setup_tf": "M15",
+    "min_score": 60,
+    "ai_level": 2,
+    "drivers": {"EURUSD": "EURUSD", "USDJPY": "USDJPY", "XAGUSD": "XAGUSD"},
+    "strategies": [
+      {"name": "FAILED_BREAKOUT", "stage": "RESEARCH", "quant_only": false},
+      {"name": "BREAKOUT_RETEST", "stage": "RESEARCH", "quant_only": false}
+    ]
+  },
+  "ai": {"enabled": false, "daily_budget_usd": 2.0, "monthly_budget_usd": 30.0}
+}
