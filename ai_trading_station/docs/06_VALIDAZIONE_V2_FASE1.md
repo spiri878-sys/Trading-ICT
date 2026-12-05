@@ -39,3 +39,19 @@ criteri: il sistema resta in osservazione.
 Compilazione di `XAI_Executor.mq5` e `XAI_SelfTest.mq5`, autotest, scambio file reale Brain↔Executor, verifica della
 regola dell'ora del server di Vantage con `infer_rule` e `live_check`. Senza accesso al VPS non posso eseguirli: o li
 esegui tu con un kit di comandi che preparo, oppure attivi Remote Control nell'app desktop di Claude sul VPS.
+
+## Fase 2 – kit di verifica (preparato il 05/12/2026, approvato dall'utente)
+
+`vps_kit/` (ZIP pronto: `vps_kit/dist/FASE2_KIT_XAI.zip`, istruzioni `vps_kit/LEGGIMI_FASE2.md`). Funziona su un
+qualsiasi PC Windows con MT5 Vantage DEMO (non serve un VPS per la Fase 2). Doppio clic su `ESEGUI_FASE2.bat`:
+15 controlli PASS / FAIL / WARNING / NOT TESTED, `FASE2_REPORT_VANTAGE_MT5.pdf`, log, storico del broker esportato,
+ZIP da restituire. Nessun ordine: le prove con l'Executor partono solo con conto DEMO + Algo Trading spento +
+`InpEnableTrading=false` letti dal terminale e dall'Executor.
+
+Modifica all'Executor (motivo: rendere verificabile dall'esterno che non può operare): `exec_state.json` ora
+riporta `enable_trading`, `terminal_trade_allowed`, `ea_trade_allowed`. Nessun'altra logica cambiata.
+`config/service.example.json`: aggiunto `"server_time": "NY_CLOSE"` (valore già predefinito).
+
+Collaudo del kit qui: solo in **simulazione** (`--simulate`, finto MT5 + finto Executor in Python), che percorre
+tutti i passi e produce il PDF con la scritta SIMULAZIONE e verdetto NON VALIDO. Il file `.bat`, la compilazione,
+l'autotest e il vero Executor **non sono mai stati eseguiti**: lo fa il kit sul PC dell'utente.

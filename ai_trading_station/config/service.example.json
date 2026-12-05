@@ -4,6 +4,7 @@
   "cycle_s": 5,
   "brain": {
     "symbol": "XAUUSD",
+    "server_time": "NY_CLOSE",
     "digits": 2,
     "setup_tf": "M15",
     "min_score": 60,

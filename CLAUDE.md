@@ -8,8 +8,9 @@ Leggere `ai_trading_station/README.md`, `docs/04_RAPPORTO_FINALE.md` e `docs/05_
 (price action in tempo reale, sessioni con ora legale, memoria storica SQLite incrementale, casi simili, 11 domande
 di contesto, pannello dashboard; fonti BROKER_MT5 e COMEX_FUTURES mai mescolate; filtro analoghi spento finché il
 laboratorio non lo valida). Al 05/12/2026 tutti i moduli M1-M12 sono scritti (335 test Python ok, dashboard ok); MQL5 mai compilato (va fatto sul VPS dell'utente); nessuna strategia
-supera i criteri (migliore FAILED_BREAKOUT H1). Prossimo: risultati dell'autotest MT5 dall'utente, laboratorio sui
-dati del broker, demo.
+supera i criteri (migliore FAILED_BREAKOUT H1). Fase 1 V2 fatta (docs/06). Fase 2: kit `ai_trading_station/vps_kit/` (ESEGUI_FASE2.bat, PDF
+FASE2_REPORT_VANTAGE_MT5.pdf) consegnato; l'utente NON ha un VPS: lo esegue sul suo PC Windows. Si attende il suo
+ZIP dei risultati; nessuna fase nuova senza sua approvazione esplicita. Mai trading automatico in queste fasi.
 Branch di lavoro: `claude/gifted-cannon-3ud35m` (commit e push lì, niente PR se non chiesta). Piano completo:
 `football/PIANO_MACCHINA.md` (punti 0-14): seguilo, piccoli passi, aggiornamento in chat dopo ogni passo.
 

@@ -198,7 +198,9 @@ void SaveState()
               Kn("ov_fixed_lot", g_ov_fixed_lot) + "," + Ki("ov_lot_mode", g_ov_lot_mode) + "," +
               Ki("ov_max_trades", g_ov_max_trades) + "," + Kn("ov_daily", g_ov_daily) + "," + Kn("ov_weekly", g_ov_weekly) + "," +
               Kn("ov_dd", g_ov_dd) + "," + Kn("ov_trade", g_ov_trade) + "," + Kv("disabled", g_disabled) + "," +
-              Ki("news_on", g_news_on) + "," +
+              Ki("news_on", g_news_on) + "," + Ki("enable_trading", InpEnableTrading) + "," +
+              Ki("terminal_trade_allowed", TerminalInfoInteger(TERMINAL_TRADE_ALLOWED)) + "," +
+              Ki("ea_trade_allowed", MQLInfoInteger(MQL_TRADE_ALLOWED)) + "," +
               Kn("eff_fixed_lot", g_rc.fixed_lot) + "," + Kv("eff_lot_mode", g_rc.lot_mode == XAI_FIXED_LOT ? "FIXED_LOT" : "RISK_PERCENT") + "," +
               Kn("max_lot_cap", g_rc.max_lot_cap) + "," + Kn("daily_loss_pct", g_rc.daily_loss_pct) + "," +
               Kn("weekly_loss_pct", g_rc.weekly_loss_pct) + "," + Kn("max_drawdown_pct", g_rc.max_drawdown_pct) + "," +
