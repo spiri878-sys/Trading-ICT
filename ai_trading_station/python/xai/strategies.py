@@ -485,7 +485,7 @@ class Family:
     timeframe: str = "H1/M15"
     params: dict = field(default_factory=dict)
     needs: str = ""            # data dependency (empty = price only)
-    management: str = "STANDARD"   # STANDARD (Guardian defaults) | TREND_H4 (Executor trend profile)
+    management: str = "STANDARD"   # STANDARD (Guardian defaults) | TREND_H4 (trend profile) | INTRADAY_3R (intraday.py)
 
 
 ANY = ("*",)
@@ -510,6 +510,10 @@ FAMILIES = {f.name: f for f in [
     Family("MACRO_EVENT", s_macro_event, ANY, "evento", needs="calendario economico storico point-in-time"),
     Family("INTERMARKET", s_intermarket, ANY, needs="serie del driver (DXY) allineata"),
     Family("TREND_FOLLOW_H4", s_trend_follow, ANY, "H4", {"n": 55, "k": 3.0, "tp_atr": 10.0}, management="TREND_H4"),
+    # intraday M15 entries: rules and live evaluation in intraday.py (same code as the research), not scanned here
+    Family("NY_ORB", lambda f, i, p: [], ANY, "M15", management="INTRADAY_3R"),
+    Family("ASIA_BREAK", lambda f, i, p: [], ANY, "M15", management="INTRADAY_3R"),
+    Family("PULLBACK_EMA20", lambda f, i, p: [], ANY, "M15", management="INTRADAY_3R"),
 ]}
 STANDARD = [k for k, v in FAMILIES.items() if v.management == "STANDARD"]
 

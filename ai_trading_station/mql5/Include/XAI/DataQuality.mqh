@@ -25,6 +25,8 @@ struct XaiQualityConfig
    int               min_bars;
    double            stale_bars;
    int               ignore_gap_sec;
+   bool              daily_break_midnight;   // gap across server midnight = daily break, not missing bars
+   int               daily_break_sec;        // pause after server midnight, excluded from the age of the last bar
    double            missing_degraded;
    double            missing_invalid;
    double            spike_k;
@@ -38,7 +40,7 @@ struct XaiQualityConfig
 
 void XaiQualityDefaults(XaiQualityConfig &c)
   {
-   c.min_bars = 20; c.stale_bars = 2.0; c.ignore_gap_sec = 3 * 3600; c.missing_degraded = 0.02;
+   c.min_bars = 20; c.stale_bars = 2.0; c.ignore_gap_sec = 3 * 3600; c.daily_break_midnight = true; c.daily_break_sec = 3600; c.missing_degraded = 0.02;
    c.missing_invalid = 0.10; c.spike_k = 15.0; c.spike_recent = 3; c.frozen_bars = 5;
    c.tick_max_age_sec = 10; c.frozen_quote_sec = 120; c.spread_mult = 3.0; c.max_feed_lag_sec = 30;
   }
@@ -77,6 +79,21 @@ string XaiJoin(const string &rs[])
   }
 
 //--- bars: CLOSED bars, ascending by time (copy with CopyRates and drop the forming bar)
+//--- seconds of OPEN market between last_close and now (server clock): weekends and the daily break do not count
+long XaiMarketAge(const long last_close, const long now, const XaiQualityConfig &c)
+  {
+   long age = now - last_close;
+   for(long day = last_close / 86400; day <= now / 86400; day++)
+     {
+      long a = day * 86400, b = (day + 1) * 86400;
+      long wd = (day + 3) % 7;
+      long pause_end = (wd >= 5) ? b : a + c.daily_break_sec;
+      long ov = MathMin(now, pause_end) - MathMax(last_close, a);
+      if(ov > 0) age -= ov;
+     }
+   return age;
+  }
+
 int XaiCheckBars(const MqlRates &b[], const int tf_sec, const long now, const bool market_open,
                  const XaiQualityConfig &c, string &rs[])
   {
@@ -95,6 +112,7 @@ int XaiCheckBars(const MqlRates &b[], const int tf_sec, const long now, const bo
      {
       long d = (long)b[i].time - (long)b[i - 1].time;
       if(d <= 0 || d % tf_sec != 0) { bad_time = true; continue; }
+      if(d > tf_sec && c.daily_break_midnight && (long)b[i - 1].time / 86400 != (long)b[i].time / 86400) continue;
       if(d <= c.ignore_gap_sec) { expected += d / tf_sec; missing += d / tf_sec - 1; }
      }
    if(bad_time) { XaiAddReason(rs, "TIME_ORDER"); expected = 0; }
@@ -111,7 +129,7 @@ int XaiCheckBars(const MqlRates &b[], const int tf_sec, const long now, const bo
    if(market_open)
      {
       long last_close = (long)b[n - 1].time + tf_sec;
-      if(now - last_close > c.stale_bars * tf_sec) XaiAddReason(rs, "LAST_BAR_OLD");
+      if(XaiMarketAge(last_close, now, c) > c.stale_bars * tf_sec) XaiAddReason(rs, "LAST_BAR_OLD");
       if(n >= c.frozen_bars)
         {
          double v = b[n - c.frozen_bars].close;

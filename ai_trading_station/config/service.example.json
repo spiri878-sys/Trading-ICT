@@ -6,7 +6,7 @@
     "symbol": "XAUUSD",
     "server_time": "NY_CLOSE",
     "digits": 2,
-    "setup_tf": "H1",
+    "setup_tf": "M15",
     "min_score": 60,
     "ai_level": 2,
     "drivers": {
@@ -16,17 +16,17 @@
     },
     "strategies": [
       {
-        "name": "TREND_FOLLOW_H4",
+        "name": "NY_ORB",
         "stage": "DEMO",
         "quant_only": true
       },
       {
-        "name": "VOL_EXPANSION",
+        "name": "ASIA_BREAK",
         "stage": "DEMO",
         "quant_only": true
       },
       {
-        "name": "REVERSAL",
+        "name": "PULLBACK_EMA20",
         "stage": "DEMO",
         "quant_only": true
       }

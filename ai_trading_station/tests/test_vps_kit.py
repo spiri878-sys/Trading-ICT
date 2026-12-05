@@ -8,6 +8,9 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "vps_kit"))
 import fase2_check as K  # noqa: E402
+import json  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_worst_never_passes_untested_parts():
@@ -60,3 +63,32 @@ def test_h1_consistency_with_m15():
     h1["time_server"] = h1.index
     share, n = K.h1_vs_m15(m15, h1.reset_index(drop=True), 0.01)
     assert share == 1.0 and n == 100
+
+
+def test_avvia_demo_files(tmp_path):
+    """AVVIA_DEMO: preset of the Executor (demo, lot 0.01, intraday strategies), Brain config and source copy."""
+    import types
+    import avvia_demo as AD
+    data = tmp_path / "data"
+    (data / "MQL5" / "Experts").mkdir(parents=True)
+    (data / "MQL5" / "Experts" / "XAI_Executor.mq5").write_text("old")
+    saved = AD.install(data, tmp_path / "bk")
+    assert "MQL5/Experts/XAI_Executor.mq5" in saved and (tmp_path / "bk" / "MQL5/Experts/XAI_Executor.mq5").read_text() == "old"
+    assert (data / "MQL5/Include/XAI/PositionGuardian.mqh").exists()
+    assert (data / "MQL5/Files/XAI/tests/guardian_cases.csv").exists()
+    s = AD.write_set(data, "", "sec").read_text(encoding="utf-16")
+    assert "InpFixedLot=0.01" in s and "InpAllowRealAccount=false" in s
+    assert "InpDemoStrategies=NY_ORB,ASIA_BREAK,PULLBACK_EMA20" in s and "InpApprovedStrategies=\n" in s
+    mt5 = types.SimpleNamespace(symbol_info=lambda n: None if n == "XAGUSD" else object())
+    cfg_bak = (ROOT / "config" / "service.json").read_text() if (ROOT / "config" / "service.json").exists() else None
+    try:
+        c = json.loads(AD.write_config(tmp_path / "common", "XAUUSD", 2, mt5).read_text())
+    finally:
+        if cfg_bak is None:
+            (ROOT / "config" / "service.json").unlink()
+        else:
+            (ROOT / "config" / "service.json").write_text(cfg_bak)
+    assert c["brain"]["setup_tf"] == "M15" and c["brain"]["server_time"] == "NY_CLOSE"
+    assert [x["name"] for x in c["brain"]["strategies"]] == ["NY_ORB", "ASIA_BREAK", "PULLBACK_EMA20"]
+    assert all(x["stage"] == "DEMO" for x in c["brain"]["strategies"]) and not c["ai"]["enabled"]
+    assert "XAGUSD" not in c["brain"]["drivers"].values()

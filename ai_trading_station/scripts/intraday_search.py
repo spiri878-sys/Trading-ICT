@@ -24,7 +24,7 @@ import numba  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from xai import ta  # noqa: E402
+from xai import intraday as ID  # noqa: E402
 
 COST = 0.29
 PERIODS = {"scoperta": ("2012-01-01", "2020-01-01"), "conferma": ("2020-01-01", "2023-01-01"),
@@ -89,106 +89,13 @@ def load(csv):
 
 
 def context(g):
-    """Every column is known at the CLOSE of the bar it is on."""
-    c = g["close"]
-    x = pd.DataFrame(index=g.index)
-    x["atr"] = ta.atr(g)
-    x["ema20"], x["ema50"] = ta.ema(c, 20), ta.ema(c, 50)
-    x["rsi"] = ta.rsi(c)
-    x["adx"] = ta.adx(g).iloc[:, 0]
-    mid = c.rolling(20).mean()
-    sd = c.rolling(20).std()
-    x["bb_lo"], x["bb_hi"], x["bb_mid"] = mid - 2.5 * sd, mid + 2.5 * sd, mid
-    x["hh20"], x["ll20"] = g["high"].rolling(20).max().shift(1), g["low"].rolling(20).min().shift(1)
-    x["sw_lo"], x["sw_hi"] = g["low"].rolling(6).min(), g["high"].rolling(6).max()
-    # H1 / H4 trend: EMA50 of completed higher-TF bars, slope over 5 bars
-    for tf, rule in (("h1", "1h"), ("h4", "4h")):
-        hb = g.resample(rule, label="left", closed="left").agg({"close": "last"}).dropna()
-        e = ta.ema(hb["close"], 50)
-        tr = np.sign(hb["close"] - e) * (np.sign(e.diff(5)) == np.sign(hb["close"] - e))
-        tr.index = tr.index + pd.Timedelta(rule)                       # usable from the end of the bar
-        x[tf] = tr.reindex(g.index + pd.Timedelta(minutes=15), method="ffill").to_numpy()
-    # D1 (New York 17:00 day): close vs EMA200 and 20-day momentum, completed days only
-    ny = g.index.tz_convert("America/New_York")
-    day = (ny + pd.Timedelta(hours=7)).normalize().tz_localize(None)
-    d = g.groupby(day).agg(high=("high", "max"), low=("low", "min"), close=("close", "last"))
-    e200 = ta.ema(d["close"], 200)
-    mom = d["close"].pct_change(20)
-    d1 = np.where((d["close"] > e200) & (mom > 0), 1, np.where((d["close"] < e200) & (mom < 0), -1, 0))
-    prev = pd.DataFrame({"d1": d1, "pdh": d["high"], "pdl": d["low"]}, index=d.index).shift(1)
-    prev.loc[prev.index[:220], "d1"] = 0
-    for k in prev:
-        x[k] = prev[k].reindex(day).to_numpy()
-    # sessions (local clocks, daylight saving included)
-    lo = g.index.tz_convert("Europe/London")
-    x["lon_h"] = lo.hour + lo.minute / 60
-    nyh = ny.hour + ny.minute / 60
-    x["ny_h"] = nyh
-    ldate = lo.normalize().tz_localize(None)
-    asia = (lo.hour < 7)
-    ah = g["high"].where(asia).groupby(ldate).transform("max")
-    al = g["low"].where(asia).groupby(ldate).transform("min")
-    after = lo.hour >= 7
-    x["asia_hi"], x["asia_lo"] = ah.where(after), al.where(after)
-    orb = (nyh >= 9.5) & (nyh < 10)
-    nd = ny.normalize().tz_localize(None)
-    oh = g["high"].where(orb).groupby(nd).transform("max")
-    ol = g["low"].where(orb).groupby(nd).transform("min")
-    x["orb_hi"], x["orb_lo"] = oh.where(nyh >= 10), ol.where(nyh >= 10)
-    x["day"] = day
-    return x
+    """Every column is known at the CLOSE of the bar it is on (rules in python/xai/intraday.py)."""
+    return ID.htf_context(g, ID.m15_context(g))
 
 
 def signals(g, x):
-    """Entry rules: name -> (sig array, structural stop distance)."""
-    o, h, l, c = (g[k].to_numpy() for k in ("open", "high", "low", "close"))
-    a = x["atr"].to_numpy()
-    X = {k: x[k].to_numpy() for k in x.columns if k != "day"}
-    bull, bear = c > o, c < o
-    rng = h - l
-    out = {}
+    return ID.signals(g, x)
 
-    def add(name, long_, short_):
-        s = np.where(long_, 1, np.where(short_, -1, 0)).astype(np.int64)
-        s[~np.isfinite(a)] = 0
-        out[name] = s
-
-    up20 = np.r_[False, c[1:] > X["ema20"][1:]]
-    # 1 pullback to EMA20 with rejection candle
-    add("PULLBACK_EMA20", (l <= X["ema20"]) & (c > X["ema20"]) & bull & (X["ema20"] > X["ema50"]),
-        (h >= X["ema20"]) & (c < X["ema20"]) & bear & (X["ema20"] < X["ema50"]))
-    # 2 RSI back from pullback
-    r, rp = X["rsi"], np.r_[np.nan, X["rsi"][:-1]]
-    add("RSI_PULLBACK", (rp < 40) & (r >= 40), (rp > 60) & (r <= 60))
-    # 3 London breakout of the Asian range (07-10 London)
-    lon = (X["lon_h"] >= 7) & (X["lon_h"] < 10)
-    cp = np.r_[np.nan, c[:-1]]
-    add("ASIA_BREAK", lon & (c > X["asia_hi"]) & (cp <= X["asia_hi"]), lon & (c < X["asia_lo"]) & (cp >= X["asia_lo"]))
-    # 4 New York opening range breakout (10:00-12:00 NY)
-    nyw = (X["ny_h"] >= 10) & (X["ny_h"] < 12)
-    add("NY_ORB", nyw & (c > X["orb_hi"]) & (cp <= X["orb_hi"]), nyw & (c < X["orb_lo"]) & (cp >= X["orb_lo"]))
-    # 5 liquidity sweep of previous day low/high and close back inside
-    add("PD_SWEEP", (l < X["pdl"]) & (c > X["pdl"]) & bull, (h > X["pdh"]) & (c < X["pdh"]) & bear)
-    # 6 sweep of the Asian range during London/NY morning and reclaim
-    ses = (X["lon_h"] >= 7) & (X["ny_h"] < 12)
-    add("ASIA_SWEEP", ses & (l < X["asia_lo"]) & (c > X["asia_lo"]) & bull, ses & (h > X["asia_hi"]) & (c < X["asia_hi"]) & bear)
-    # 7 momentum break of the 20-bar range
-    add("MOMO_BREAK", (c > X["hh20"]) & (cp <= X["hh20"]), (c < X["ll20"]) & (cp >= X["ll20"]))
-    # 8 mean reversion at 2.5 sigma when the market is not trending
-    calm = X["adx"] < 20
-    add("MEAN_REV_BB", calm & (c < X["bb_lo"]) & (r < 30), calm & (c > X["bb_hi"]) & (r > 70))
-    # 9 engulfing after a 3-bar pullback
-    dn3 = (np.r_[0, 0, 0, (c[:-3] > c[1:-2]) & (c[1:-2] > c[2:-1])] == 1) if len(c) > 3 else np.zeros(len(c), bool)
-    up3 = (np.r_[0, 0, 0, (c[:-3] < c[1:-2]) & (c[1:-2] < c[2:-1])] == 1) if len(c) > 3 else np.zeros(len(c), bool)
-    op, cpp = np.r_[np.nan, o[:-1]], cp
-    add("ENGULF_PULLBACK", dn3 & bull & (c > op) & (o <= cpp), up3 & bear & (c < op) & (o >= cpp))
-    # 10 strong close (body > 60% of the range, range > 1.2 ATR) - impulse continuation
-    imp = (rng > 1.2 * a) & (np.abs(c - o) > 0.6 * rng)
-    add("IMPULSE", imp & bull, imp & bear)
-    del up20
-    stop_struct_long = c - (X["sw_lo"] - 0.1 * a)
-    stop_struct_short = (X["sw_hi"] + 0.1 * a) - c
-    return out, stop_struct_long, stop_struct_short
 
 
 FILTERS = ("none", "d1", "d1_h4", "h1_h4")

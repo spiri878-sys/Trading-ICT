@@ -56,6 +56,15 @@ class ServerClock:
         off = int(loc.utcoffset().total_seconds())
         return off + (NY_SHIFT if self.rule == "NY_CLOSE" else 0)
 
+    def server_secs_index(self, utc_index) -> np.ndarray:
+        """UTC DatetimeIndex -> server wall-clock epoch seconds (vectorised; inverse of to_utc)."""
+        idx = pd.DatetimeIndex(utc_index)
+        idx = idx.tz_localize("UTC") if idx.tz is None else idx.tz_convert("UTC")
+        if self.rule.startswith("FIXED:"):
+            return idx.as_unit("s").asi8 + int(self.rule.split(":")[1])
+        wall = idx.tz_convert(self._zone()).tz_localize(None).as_unit("s").asi8
+        return wall + (NY_SHIFT if self.rule == "NY_CLOSE" else 0)
+
     def server_secs(self, utc_ts: pd.Timestamp) -> int:
         """UTC instant -> server wall-clock epoch seconds (for MT5 functions that take server times)."""
         return int(pd.Timestamp(utc_ts).timestamp()) + self.offset_at(utc_ts)

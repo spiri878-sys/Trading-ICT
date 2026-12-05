@@ -32,7 +32,8 @@ def test_every_family_fires_or_is_declared_blocked(full):
             seen[name] += len([s for s in fam.scan(f, i, fam.params) if s])
     blocked = {k for k, v in SE.FAMILIES.items() if "point-in-time" in v.needs}
     assert blocked == {"MACRO_EVENT"} and seen["MACRO_EVENT"] == 0
-    silent = [k for k, v in seen.items() if v == 0 and k not in blocked]
+    silent = [k for k, v in seen.items() if v == 0 and k not in blocked
+              and SE.FAMILIES[k].management != "INTRADAY_3R"]       # intraday rules: tests/test_xai_intraday.py
     assert not silent, f"families never firing on 1000 random bars: {silent}"
 
 

@@ -70,6 +70,15 @@ def trend_profile(base: GuardConfig, trail_atr_mult: float = 3.0) -> GuardConfig
                    time_stop_bars=0)
 
 
+def intraday_profile(base: GuardConfig, hold_bars: int = 48) -> GuardConfig:
+    """INTRADAY_3R management (intraday.py entries, as in the research): fixed stop and 3 R target, no break-even,
+    no partial, no trailing; always closed after hold_bars M15 bars. Swing/invalidation hints are not used.
+    The user's news policy is kept. Twin of XaiGuardIntradayProfile."""
+    from dataclasses import replace
+    return replace(base, be_at_r=1e9, partial_at_r=1e9, trail_start_r=1e9, time_stop_bars=hold_bars,
+                   time_stop_min_r=1e9)
+
+
 def floor_step(x, step):
     return round(math.floor(x / step + 1e-9) * step, 8)
 

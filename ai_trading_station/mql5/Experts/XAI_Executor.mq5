@@ -76,6 +76,8 @@ input string            InpNewsPolicy         = "BE_BEFORE";   // Notizie con po
 input string            InpManualSlPolicy     = "RESTORE";     // Stop allargato a mano: RESTORE / ACCEPT
 input string            InpTrendSetup         = "TREND_FOLLOW_H4"; // Strategia gestita col profilo TREND_H4
 input double            InpTrendTrailAtr      = 3.0;           // TREND_H4: stop mobile = ATR(14) H4 x (niente BE/parziale/time stop)
+input string            InpIntradaySetups     = "NY_ORB,ASIA_BREAK,PULLBACK_EMA20"; // Strategie gestite col profilo INTRADAY_3R
+input int               InpIntradayHoldBars   = 48;            // INTRADAY_3R: chiusura dopo N barre M15 (stop e obiettivo fissi)
 input group "=== Notizie (calendario MT5, indipendente dal Brain) ==="
 input string            InpNewsCurrencies     = "USD";         // Valute osservate (eventi ad alto impatto)
 input int               InpNewsBeforeMin      = 15;            // Nessun ingresso da X minuti prima
@@ -97,7 +99,7 @@ XaiPosState     g_ps;
 string          g_sym;
 int             g_atr = INVALID_HANDLE;
 int             g_atr_h4 = INVALID_HANDLE;
-bool            g_pos_trend = false;   // open position managed with the TREND_H4 profile
+int             g_pos_profile = 0;     // open position profile: 0 STANDARD, 1 TREND_H4, 2 INTRADAY_3R
 string          g_executed[];          // decision ids already processed (persisted, last 100)
 string          g_cmd_seen[];          // command ids already processed (persisted, last 100)
 string          g_intent_id = "", g_intent_status = "";
@@ -195,7 +197,7 @@ void SaveState()
               Kv("pos_decision_id", g_ps.decision_id) + "," + Kn("pos_initial_sl", g_ps.initial_sl) + "," +
               Kn("pos_sl", g_ps.sl) + "," + Kn("pos_tp", g_ps.tp) + "," + Kn("pos_volume", g_ps.volume) + "," +
               Ki("pos_partial_done", g_ps.partial_done) + "," + Ki("pos_be_done", g_ps.be_done) + "," +
-              Ki("pos_unknown_risk", g_ps.unknown_risk) + "," + Ki("pos_trend", g_pos_trend) + "," +
+              Ki("pos_unknown_risk", g_ps.unknown_risk) + "," + Ki("pos_profile", g_pos_profile) + "," +
               Kv("intent_id", g_intent_id) + "," + Kv("intent_status", g_intent_status) + "," +
               Kv("executed", JoinArr(g_executed)) + "," + Kv("cmd_seen", JoinArr(g_cmd_seen)) + "," +
               Ki("protect_only", g_protect_only) + "," + Ki("paused", g_paused) + "," + Ki("stopped", g_stopped) + "," +
@@ -235,7 +237,7 @@ bool LoadState()
    g_ps.sl = JN(j, "pos_sl", 0); g_ps.tp = JN(j, "pos_tp", 0); g_ps.volume = JN(j, "pos_volume", 0);
    g_ps.partial_done = JN(j, "pos_partial_done", 0) != 0; g_ps.be_done = JN(j, "pos_be_done", 0) != 0;
    g_ps.unknown_risk = JN(j, "pos_unknown_risk", 0) != 0;
-   g_pos_trend = g_ps.present && JN(j, "pos_trend", 0) != 0;
+   g_pos_profile = g_ps.present ? (int)JN(j, "pos_profile", JN(j, "pos_trend", 0)) : 0;
    g_intent_id = JS(j, "intent_id"); g_intent_status = JS(j, "intent_status");
    string ex = JS(j, "executed"), cs = JS(j, "cmd_seen");
    if(ex != "") StringSplit(ex, ',', g_executed);
@@ -343,7 +345,7 @@ void Reconcile()
    if(ev != "") Event("RECONCILE " + ev);
    if(StringFind(ev, "VOLUME_INCREASED_EXTERNALLY") >= 0 || StringFind(ev, "UNPROTECTED") >= 0 || StringFind(ev, "UNKNOWN") >= 0) Notify(ev);
    g_ps = nw;
-   if(!g_ps.present) g_pos_trend = false;
+   if(!g_ps.present) g_pos_profile = 0;
    g_protect_only = protect;
    if(b.present) ApplyActions(acts, b.ticket, b.tp);
    SaveState();
@@ -508,7 +510,7 @@ void HandleDecision()
    XaiOnTradeOpened(g_rs);
    g_ps.present = true; g_ps.ticket = ticket; g_ps.decision_id = d.decision_id; g_ps.initial_sl = rq.sl; g_ps.sl = psl;
    g_ps.tp = ptp; g_ps.volume = vol; g_ps.partial_done = false; g_ps.be_done = false; g_ps.unknown_risk = false;
-   g_pos_trend = (d.setup == InpTrendSetup);
+   g_pos_profile = (d.setup == InpTrendSetup) ? 1 : (InList(InpIntradaySetups, d.setup) ? 2 : 0);
    double risk = (fill - rq.sl) * side, rr = risk > 0 ? (rq.tp - fill) * side / risk : 0;
    LogCsv("XAI_trades.csv", "utc;server;version;magic;event;decision_id;setup;side;lot;request;fill;sl;tp;slippage_pts;latency_ms;rr;retcode",
           StringFormat("OPEN;%s;%s;%d;%.2f;%.2f;%.2f;%.2f;%.2f;%.1f;%.0f;%.2f;%u", d.decision_id, d.setup, side, vol, req_px, fill, rq.sl, rq.tp, slip, lat, rr, rc));
@@ -560,7 +562,14 @@ void Guard()
    if(g_ps.unknown_risk) { XaiGuardConfig keep = g_gc; keep.be_at_r = 1e9; keep.partial_at_r = 1e9; keep.trail_start_r = 1e9; keep.time_stop_bars = 0;
                            XaiAction a0[]; XaiGuardManage(keep, p, m, a0); ApplyActions(a0, g_ps.ticket, p.tp); return; }
    XaiAction a[];
-   if(g_pos_trend)
+   if(g_pos_profile == 2)
+     {
+      //--- INTRADAY_3R: as in the research - fixed stop/target, closed after InpIntradayHoldBars M15 bars
+      XaiGuardConfig ic; XaiGuardIntradayProfile(g_gc, InpIntradayHoldBars, ic);
+      m.swing = 0; m.invalidated = false;
+      XaiGuardManage(ic, p, m, a);
+     }
+   else if(g_pos_profile == 1)
      {
       //--- TREND_H4: stop trails at k x ATR H4; M15 structure hints are not used for this position
       XaiGuardConfig tc; XaiGuardTrendProfile(g_gc, InpTrendTrailAtr, tc);

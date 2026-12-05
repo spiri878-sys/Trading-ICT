@@ -37,7 +37,10 @@ REASONS = {
 class QualityConfig:
     min_bars: int = 20
     stale_bars: float = 2.0         # last CLOSED bar may end at most this many bars ago (market open)
-    ignore_gap_sec: int = 3 * 3600  # longer gaps = market pause (daily break, weekend, holiday): not counted
+    ignore_gap_sec: int = 3 * 3600  # longer gaps = market pause (weekend, holiday): not counted
+    daily_break_sec: int = 3600     # market pause after server midnight, excluded from the age of the last bar
+    daily_break_midnight: bool = True  # a gap that crosses server midnight is the daily break (gold: ~23:58-01:00
+                                       # on Vantage, every day): not counted as missing bars
     missing_degraded: float = 0.02  # share of missing bars in the window
     missing_invalid: float = 0.10
     spike_k: float = 15.0           # bar range > k x median range of the window
@@ -47,6 +50,18 @@ class QualityConfig:
     frozen_quote_sec: int = 120
     spread_mult: float = 3.0
     max_feed_lag_sec: int = 30
+
+
+def market_age(last_close: int, now: int, cfg: QualityConfig) -> int:
+    """Seconds of OPEN market between the close of the last bar and now (server clock): Saturdays, Sundays and the
+    daily break after server midnight do not count (on Monday the last D1 bar is Friday's, and that is not old)."""
+    age = now - last_close
+    for day in range(last_close // 86400, now // 86400 + 1):
+        a, b = day * 86400, (day + 1) * 86400
+        wd = (day + 3) % 7                                      # 1970-01-01 was a Thursday; Monday = 0
+        pause_end = b if wd >= 5 else a + cfg.daily_break_sec
+        age -= max(0, min(now, pause_end) - max(last_close, a))
+    return age
 
 
 def _status(reasons: list[str]) -> int:
@@ -69,6 +84,8 @@ def check_bars(bars, tf_sec: int, now: int, market_open: bool, cfg: QualityConfi
         if d <= 0 or d % tf_sec != 0:
             reasons.add("TIME_ORDER")
             continue
+        if d > tf_sec and cfg.daily_break_midnight and t0 // 86400 != t1 // 86400:
+            continue
         if d <= cfg.ignore_gap_sec:
             expected += d // tf_sec
             missing += d // tf_sec - 1
@@ -84,7 +101,7 @@ def check_bars(bars, tf_sec: int, now: int, market_open: bool, cfg: QualityConfi
         reasons.add("SPIKE")
     if market_open:
         last_close = bars[-1][0] + tf_sec
-        if now - last_close > cfg.stale_bars * tf_sec:
+        if market_age(last_close, now, cfg) > cfg.stale_bars * tf_sec:
             reasons.add("LAST_BAR_OLD")
         tail = bars[-cfg.frozen_bars:]
         if len(tail) == cfg.frozen_bars and all(o == h == l == c == tail[0][4] for _, o, h, l, c in tail):

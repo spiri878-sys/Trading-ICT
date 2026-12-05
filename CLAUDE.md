@@ -13,7 +13,10 @@ FASE2_REPORT_VANTAGE_MT5.pdf) consegnato; l'utente NON ha un VPS: lo esegue sul 
 ZIP dei risultati; nessuna fase nuova senza sua approvazione esplicita. Dopo i test su dati veri (storico 2008-26 + export M1 Vantage, orologio
 NY_CLOSE confermato) l'utente ha lasciato a me la scelta: docs/07 = trend following H4 (robusto 12/12) + entrate H1
 solo col trend D1 (VOL_EXPANSION, REVERSAL), profilo Executor TREND_H4; rischio 3xATR H4 ~110$ a 0,01 lotti supera
-InpMaxRiskPerTradePct 0,5% sotto ~22k$: decide l'utente. Mai trading automatico in queste fasi.
+InpMaxRiskPerTradePct 0,5% sotto ~22k$: decide l'utente. POI (docs/08, stato attuale): prove in dollari (research/STRESS_TEST.md) -> nel bot
+le 3 entrate M15 NY_ORB, ASIA_BREAK, PULLBACK_EMA20 col trend D1+H4 (python/xai/intraday.py, unico per lab e Brain),
+profilo Executor INTRADAY_3R, ~1 op/giorno; corretti 3 difetti del controllo qualita' (ora server, pausa giornaliera,
+lunedi'); pacchetto vps_kit/dist/AVVIA_DEMO_XAI.zip (AVVIA_DEMO.bat) consegnato, solo demo. Si attende il suo esito. Mai trading automatico in queste fasi.
 Branch di lavoro: `claude/gifted-cannon-3ud35m` (commit e push lì, niente PR se non chiesta). Piano completo:
 `football/PIANO_MACCHINA.md` (punti 0-14): seguilo, piccoli passi, aggiornamento in chat dopo ogni passo.
 

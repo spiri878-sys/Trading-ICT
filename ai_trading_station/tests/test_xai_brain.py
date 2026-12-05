@@ -261,3 +261,40 @@ def test_trend_follow_h4_ignores_an_old_h4_bar_after_restart(tmp_path):
                       setup_tf="H1")
     st = B.Brain(c, ReplayH4(), tmp_path).cycle(NOW + 2 * 3600)          # the H4 bar closed 2 hours ago
     assert st["robot"] != "BUY" and not (tmp_path / "decision.json").exists()
+
+
+# ---------------------------------------------------------------- intraday M15 entries (intraday.py)
+from xai import intraday as ID  # noqa: E402
+
+INTRA = [B.StrategyEntry(n, "DEMO", quant_only=True) for n in ("NY_ORB", "ASIA_BREAK", "PULLBACK_EMA20")]
+
+
+def test_intraday_entry_written_with_research_geometry(tmp_path, monkeypatch):
+    exec_state(tmp_path)
+    seen = {}
+
+    def fake_live(m15, h1, d1, enabled):
+        seen.update(d1=d1, enabled=list(enabled), last=m15.index[-1])
+        return [{"family": "NY_ORB", "direction": 1, "entry": float(m15["close"].iloc[-1]), "stop_dist": 4.0,
+                 "reasons": ["NY_ORB a favore del trend"]}]
+    monkeypatch.setattr(ID, "live", fake_live)
+    monkeypatch.setattr(SE, "d1_direction", lambda c: 1)
+    src = Replay()
+    st = B.Brain(B.BrainConfig(strategies=INTRA, ai_level=0, setup_tf="M15"), src, tmp_path).cycle(NOW)
+    assert st["robot"] == "BUY", st["reasons"]
+    assert seen["d1"] == 1 and seen["enabled"] == ["NY_ORB", "ASIA_BREAK", "PULLBACK_EMA20"]
+    d = json.loads((tmp_path / "decision.json").read_text())
+    ask = src.quote()["ask"]
+    assert d["setup"] == "NY_ORB" and d["entry"] == pytest.approx(ask, abs=0.01)
+    assert d["sl"] == pytest.approx(ask - 4.0, abs=0.011) and d["tp"] == pytest.approx(ask + 12.0, abs=0.011)
+
+
+def test_intraday_no_entry_without_signal_or_on_a_stale_bar(tmp_path, monkeypatch):
+    exec_state(tmp_path)
+    monkeypatch.setattr(ID, "live", lambda *a: [])
+    st = B.Brain(B.BrainConfig(strategies=INTRA, ai_level=0), Replay(), tmp_path).cycle(NOW)
+    assert st["robot"] == "WAIT" and "nessuna entrata intraday" in st["reasons"][0]
+    calls = []
+    monkeypatch.setattr(ID, "live", lambda *a: calls.append(1) or [])
+    B.Brain(B.BrainConfig(strategies=INTRA, ai_level=0), Replay(), tmp_path).cycle(NOW + 600)   # bar closed 10 min ago
+    assert calls == [] and not (tmp_path / "decision.json").exists()

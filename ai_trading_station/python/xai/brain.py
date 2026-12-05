@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import mtf, news, protocol, quality, strategies as SE
+from . import intraday as ID, mtf, news, protocol, quality, strategies as SE
 from . import intermarket as IM
 from . import ai as AI
 from . import servertime as ST
@@ -234,11 +234,16 @@ class Brain:
                 df = self.src.bars(tf, 700)
                 frames[tf] = df
             q = self.src.quote()
+            # quality on SERVER time (as MT5 builds the bars): D1/H4 follow the server calendar, so in UTC their
+            # spacing changes at the DST switch, and the daily break is recognised around server midnight
+            clk = getattr(self.src, "clock", None)
+            now_q = now + (clk.offset_at(pd.Timestamp(now, unit="s", tz="UTC")) if clk is not None else 0)
             for tf in mtf.TFS:
-                df = frames[tf]
-                bars = [(int(t.timestamp()), o, h, l, c) for t, o, h, l, c in
-                        zip(df.index, df["open"], df["high"], df["low"], df["close"])][-200:]
-                per_tf[tf] = quality.check_bars(bars, TF_SEC[tf], now, q["market_open"])
+                df = frames[tf].iloc[-200:]
+                ts_ = clk.server_secs_index(df.index) if clk is not None else df.index.as_unit("s").asi8
+                bars = [(int(t), o, h, l, c) for t, o, h, l, c in
+                        zip(ts_, df["open"], df["high"], df["low"], df["close"])]
+                per_tf[tf] = quality.check_bars(bars, TF_SEC[tf], now_q, q["market_open"])
             qs = quality.check_quote(q["bid"], q["ask"], q["time"], q["last_change"], now, q["point"],
                                      q["spread_median"], q["market_open"])
         except Exception as e:                                   # noqa: BLE001 - becomes ERROR state, never a trade
@@ -330,6 +335,21 @@ class Brain:
                                  SE.EngineConfig(min_score=0, use_regime_filter=False, use_htf_filter=False))
                 if p4.action != "WAIT":
                     p, f, i, bar_t = p4, f4, f4.n - 1, h4.index[-1]
+        # intraday M15 entries (intraday.py, identical to the research): only with the D1 and H4 trend
+        intra = [n for n in enabled if SE.FAMILIES[n].management == "INTRADAY_3R"]
+        m15 = frames["M15"]
+        if intra and p.action == "WAIT" and (m15.index[-1] + pd.Timedelta(minutes=15)).timestamp() >= now - 120:
+            d1v = d1 if d1 is not None else SE.d1_direction(frames["D1"]["close"].to_numpy())
+            cands = ID.live(m15, frames["H1"], d1v, intra)
+            if cands:
+                c0 = cands[0]
+                fm = f if self.cfg.setup_tf == "M15" else SE.F(m15, _driver_on(m15, self._drv))
+                e, dd, sd = c0["entry"], c0["direction"], c0["stop_dist"]
+                sg = SE.Signal(c0["family"], fm.n - 1, dd, e, e - dd * sd, e + dd * ID.TP_R * sd,
+                               f"chiusura dopo {ID.HOLD_BARS} barre M15 o stop strutturale", c0["reasons"], score=100.0)
+                p, f, i, bar_t = SE.Proposal("BUY" if dd == 1 else "SELL", sg, c0["reasons"], []), fm, fm.n - 1, m15.index[-1]
+            elif not std:
+                p = SE.Proposal("WAIT", None, [f"nessuna entrata intraday valida (trend D1 {d1v:+d})"], [])
         rec = {"utc": now, "bar": str(bar_t), "action": p.action, "reasons": p.reasons,
                "candidates": [{"family": c.family, "dir": c.direction, "score": c.score} for c in p.candidates]}
         if p.action == "WAIT":
@@ -377,6 +397,9 @@ class Brain:
         # the Executor fills at market: re-check geometry at the CURRENT executable price
         px = q["ask"] if final == "BUY" else q["bid"]
         d_ = 1 if final == "BUY" else -1
+        if SE.FAMILIES[sig.family].management == "INTRADAY_3R":        # same geometry as the research, at the fill
+            sd = abs(sig.entry - sig.sl)
+            sig.sl, sig.tp = px - d_ * sd, px + d_ * ID.TP_R * sd
         risk = (px - sig.sl) * d_
         if risk <= 0 or (sig.tp - px) * d_ / risk < self.cfg.min_rr_now:
             why = f"al prezzo attuale {px:.2f} R:R insufficiente o stop superato"

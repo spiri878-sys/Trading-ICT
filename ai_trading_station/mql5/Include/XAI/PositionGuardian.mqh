@@ -36,6 +36,14 @@ void XaiGuardTrendProfile(const XaiGuardConfig &base, const double trail_atr_mul
    c.be_at_r = 1e9; c.partial_at_r = 1e9; c.trail_start_r = 0.0; c.trail_atr_mult = trail_atr_mult; c.time_stop_bars = 0;
   }
 
+//--- INTRADAY_3R management: fixed stop and target, no BE/partial/trailing, always closed after hold_bars M15 bars.
+//--- The caller passes no swing/invalidation hints. Twin of guardian.intraday_profile.
+void XaiGuardIntradayProfile(const XaiGuardConfig &base, const int hold_bars, XaiGuardConfig &c)
+  {
+   c = base;
+   c.be_at_r = 1e9; c.partial_at_r = 1e9; c.trail_start_r = 1e9; c.time_stop_bars = hold_bars; c.time_stop_min_r = 1e9;
+  }
+
 struct XaiGuardPos
   {
    int               side;

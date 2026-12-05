@@ -34,6 +34,19 @@ b = series(); del b[20:22]; cases.append(("two_missing_degraded", b, now_after(b
 b = series(); del b[10:18]; cases.append(("many_missing_invalid", b, now_after(b), 1, "INVALID", "MISSING_BARS_SEVERE"))
 b = series(20) + [[x[0] + 48 * 3600 + 20 * TF] + x[1:] for x in series(20)]
 cases.append(("weekend_gap_ignored", b, now_after(b), 1, "VALID", ""))
+MID = calendar.timegm((2026, 12, 3, 0, 0, 0))             # server midnight
+b = [x for x in series(80, MID - 40 * TF) if not (MID - 2 * 60 <= x[0] < MID + 3600)]
+cases.append(("daily_break_across_midnight_ignored", b, now_after(b), 1, "VALID", ""))
+b = [x for x in series(80, MID + 3600) if not (MID + 3 * 3600 <= x[0] < MID + 4 * 3600)]   # same server day
+cases.append(("one_hour_hole_inside_the_day", b, now_after(b), 1, "INVALID", "MISSING_BARS_SEVERE"))
+FRI = calendar.timegm((2026, 12, 4, 0, 0, 0))             # Friday, server day
+D1 = [[FRI - (59 - i) * 86400, 2650.0, 2655.0, 2645.0, 2651.0] for i in range(60)]
+D1 = [x for x in D1 if (x[0] // 86400 + 3) % 7 < 5]                       # trading days only
+cases.append(("monday_d1_last_bar_is_friday", D1, calendar.timegm((2026, 12, 7, 10, 0, 0)), 1, "VALID", "", 86400))
+cases.append(("wednesday_d1_last_bar_friday_is_old", D1, calendar.timegm((2026, 12, 9, 10, 0, 0)), 1, "STALE", "LAST_BAR_OLD", 86400))
+M30 = series(60, MID - 60 * 1800, 1800)
+cases.append(("m30_after_daily_break", M30, MID + 3600 + 15 * 60, 1, "VALID", "", 1800))
+cases.append(("m30_old_in_the_day", M30, MID + 3600 + 75 * 60, 1, "STALE", "LAST_BAR_OLD", 1800))
 b = series(); b[-1][2] += 20; cases.append(("spike_last_bar", b, now_after(b), 1, "DEGRADED", "SPIKE"))
 b = series(); b[5][2] += 20; cases.append(("old_spike_ignored", b, now_after(b), 1, "VALID", ""))
 b = series(); cases.append(("last_bar_old", b, now_after(b, 3), 1, "STALE", "LAST_BAR_OLD"))
@@ -47,6 +60,6 @@ b = series(); b[-1][2] += 20; cases.append(("stale_and_spike", b, now_after(b, 4
 with open(Path(__file__).with_name("quality_cases.csv"), "w", newline="") as f:
     w = csv.writer(f, delimiter=";", lineterminator="\r\n")
     w.writerow(["name", "tf_sec", "now", "market_open", "expected", "reasons", "bars"])
-    for name, bars, now, mo, exp, rs in cases:
-        w.writerow([name, TF, now, mo, exp, rs, enc(bars)])
+    for name, bars, now, mo, exp, rs, *tf in cases:
+        w.writerow([name, tf[0] if tf else TF, now, mo, exp, rs, enc(bars)])
 print(f"{len(cases)} quality cases")

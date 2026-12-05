@@ -36,6 +36,8 @@ def test_guardian_vectors(row):
     c = G.GuardConfig(news_policy=row["news_policy"])
     if row["profile"] == "TREND_H4":
         c = G.trend_profile(c, 3.0)
+    elif row["profile"] == "INTRADAY_3R":
+        c = G.intraday_profile(c, 48)
     acts = G.manage(c, p, m)
     assert fmt(acts) == row["expected"]
     for a in acts:                                   # invariant: the stop never moves against the position
