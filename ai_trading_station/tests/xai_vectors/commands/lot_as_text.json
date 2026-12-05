@@ -1,0 +1,1 @@
+{"hmac": "14aac0365a5896dbbe57ff327b109e865fb61bb71b5a7ed34632a34ce0935be3", "payload": "{\"action\":\"SET_FIXED_LOT\",\"command_id\":\"c1\",\"confirm\":1,\"expires_at\":1796205630,\"issued_at\":1796205600,\"p_lot\":\"0.05\",\"schema\":\"xai.command\",\"source\":\"dashboard_user\",\"version\":1}"}

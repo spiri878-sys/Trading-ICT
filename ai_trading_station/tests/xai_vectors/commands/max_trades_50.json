@@ -1,0 +1,1 @@
+{"hmac": "d7fe6559f829896cc7a7d6e78333053a5cd9bff0f1f4028ce8c8856ca685499d", "payload": "{\"action\":\"SET_MAX_TRADES_DAY\",\"command_id\":\"c1\",\"confirm\":0,\"expires_at\":1796205630,\"issued_at\":1796205600,\"p_value\":50,\"schema\":\"xai.command\",\"source\":\"dashboard_user\",\"version\":1}"}

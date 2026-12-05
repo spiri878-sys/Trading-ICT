@@ -15,6 +15,10 @@
 #include <XAI\Common.mqh>
 #include <XAI\RiskManager.mqh>
 #include <XAI\DataQuality.mqh>
+#include <XAI\PositionGuardian.mqh>
+#include <XAI\Reconciler.mqh>
+#include <XAI\ExecStats.mqh>
+#include <XAI\Commands.mqh>
 
 input string InpDir = "XAI\\tests\\"; // Cartella dei vettori (dentro MQL5/Files)
 
@@ -248,6 +252,75 @@ void TestQualityCases()
    Check("quote:market_closed", XaiCheckQuote(2650.0, 2650.2, 0, 0, 10000, 0.01, 20, false, q, rq) == XAI_Q_VALID);
   }
 
+void TestGuardianCases()
+  {
+   CsvTable t;
+   if(!CsvLoad(InpDir + "guardian_cases.csv", t)) { Check("guardian_cases.csv", false, "cannot load"); return; }
+   for(int r = 0; r < t.rows; r++)
+     {
+      XaiGuardConfig c; XaiGuardDefaults(c); c.news_policy = Cell(t, r, "news_policy");
+      XaiGuardPos p;
+      p.side = (int)CL(t, r, "side"); p.entry = CD(t, r, "entry"); p.sl = CD(t, r, "sl"); p.tp = CD(t, r, "tp");
+      p.volume = CD(t, r, "volume"); p.initial_sl = CD(t, r, "initial_sl"); p.bars_open = (int)CL(t, r, "bars_open");
+      p.partial_done = CB(t, r, "partial_done"); p.be_done = CB(t, r, "be_done");
+      XaiGuardMarket m;
+      m.bid = CD(t, r, "bid"); m.ask = CD(t, r, "ask"); m.point = CD(t, r, "point"); m.atr = CD(t, r, "atr");
+      m.stops_level_points = (int)CL(t, r, "stops_level_points"); m.freeze_level_points = (int)CL(t, r, "freeze_level_points");
+      m.vol_min = CD(t, r, "vol_min"); m.vol_step = CD(t, r, "vol_step"); m.swing = CD(t, r, "swing");
+      m.invalidated = CB(t, r, "invalidated"); m.news_phase = Cell(t, r, "news_phase");
+      XaiAction a[];
+      XaiGuardManage(c, p, m, a);
+      string got = XaiActionsText(a), exp = Cell(t, r, "expected");
+      Check("guardian:" + Cell(t, r, "name"), got == exp, "got '" + got + "' expected '" + exp + "'");
+     }
+  }
+
+void TestReconcileCases()
+  {
+   CsvTable t;
+   if(!CsvLoad(InpDir + "reconcile_cases.csv", t)) { Check("reconcile_cases.csv", false, "cannot load"); return; }
+   for(int r = 0; r < t.rows; r++)
+     {
+      XaiBrokerPos b;
+      b.present = CB(t, r, "b_present"); b.ticket = 1; b.side = (int)CL(t, r, "b_side"); b.volume = CD(t, r, "b_volume");
+      b.entry = CD(t, r, "b_entry"); b.sl = CD(t, r, "b_sl"); b.tp = CD(t, r, "b_tp"); b.comment = Cell(t, r, "b_comment");
+      XaiPosState s;
+      s.present = CB(t, r, "s_present"); s.ticket = 1; s.decision_id = "D1A2B3"; s.initial_sl = CD(t, r, "s_initial_sl");
+      s.sl = CD(t, r, "s_sl"); s.tp = CD(t, r, "s_tp"); s.volume = CD(t, r, "s_volume");
+      s.partial_done = false; s.be_done = false; s.unknown_risk = false;
+      XaiAction a[]; XaiPosState nw; string ev;
+      bool protect = XaiReconcileOne(b, s, Cell(t, r, "policy"), a, nw, ev);
+      string got = XaiActionsText(a) + "|" + (protect ? "1" : "0") + "|" + ev, exp = Cell(t, r, "expected");
+      Check("reconcile:" + Cell(t, r, "name"), got == exp, "got '" + got + "' expected '" + exp + "'");
+     }
+  }
+
+void TestCommandCases()
+  {
+   CsvTable t;
+   if(!CsvLoad(InpDir + "command_cases.csv", t)) { Check("command_cases.csv", false, "cannot load"); return; }
+   XaiCmdContext c;
+   c.now = 1796205600; c.vol_min = 0.01; c.vol_max = 100; c.vol_step = 0.01; c.max_lot_cap = 0.10; c.fixed_lot = 0.02;
+   c.daily_loss_pct = 1.0; c.weekly_loss_pct = 3.0; c.max_drawdown_pct = 5.0; c.max_risk_per_trade_pct = 0.5;
+   ArrayResize(c.strat_names, 2); ArrayResize(c.strat_status, 2);
+   c.strat_names[0] = "BREAKOUT"; c.strat_status[0] = "APPROVED"; c.strat_names[1] = "FVG"; c.strat_status[1] = "SHADOW";
+   for(int r = 0; r < t.rows; r++)
+     {
+      string wire;
+      if(!XaiReadFile(InpDir + "commands\\" + Cell(t, r, "file"), false, wire)) { Check("command:" + Cell(t, r, "name"), false, "missing file"); continue; }
+      string seen[];
+      if(Cell(t, r, "seen_ids") != "") StringSplit(Cell(t, r, "seen_ids"), ',', seen);
+      XaiJson j;
+      string got = XaiCmdValidate(wire, "local-user-secret", c, seen, j), exp = Cell(t, r, "expected");
+      Check("command:" + Cell(t, r, "name"), got == exp, "got " + got + " expected " + exp);
+     }
+   // RFC 4231 test case 2 for HMAC-SHA256
+   Check("hmac:rfc4231_case2", XaiHmacSha256("Jefe", "what do ya want for nothing?") ==
+         "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843");
+   Check("exec:retry_policy", XaiNextStep(10004, 1, 3, false) == "RETRY" && XaiNextStep(10012, 1, 3, false) == "CHECK_POSITIONS" &&
+         XaiNextStep(10012, 1, 3, true) == "DONE" && XaiNextStep(10006, 1, 3, false) == "STOP" && XaiNextStep(10004, 3, 3, false) == "STOP");
+  }
+
 void TestAtomicWrite()
   {
    string f = InpDir + "atomic_test.json";
@@ -266,6 +339,9 @@ void OnStart()
    TestRiskCases();
    TestRiskState();
    TestQualityCases();
+   TestGuardianCases();
+   TestReconcileCases();
+   TestCommandCases();
    TestAtomicWrite();
    string summary = StringFormat("XAI_SelfTest %s: %d PASS, %d FAIL", XAI_VERSION, g_pass, g_fail);
    Print(summary);

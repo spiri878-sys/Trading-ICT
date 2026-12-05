@@ -1,0 +1,1 @@
+{"hmac": "48f029403ef457ae1994a88ff104f065af2a7e09876ec617fa7d958d0189be40", "payload": "{\"action\":\"TIGHTEN_RISK\",\"command_id\":\"c1\",\"confirm\":0,\"expires_at\":1796205630,\"issued_at\":1796205600,\"p_daily_loss_pct\":0.5,\"schema\":\"xai.command\",\"source\":\"dashboard_user\",\"version\":1}"}

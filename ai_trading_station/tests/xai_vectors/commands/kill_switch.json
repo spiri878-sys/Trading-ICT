@@ -1,0 +1,1 @@
+{"hmac": "edc5dd84c7e85c8236800ebf78487837984df3f464a0dc97e6bd6ea2481dc39e", "payload": "{\"action\":\"KILL_SWITCH\",\"command_id\":\"c1\",\"confirm\":1,\"expires_at\":1796205630,\"issued_at\":1796205600,\"schema\":\"xai.command\",\"source\":\"dashboard_user\",\"version\":1}"}

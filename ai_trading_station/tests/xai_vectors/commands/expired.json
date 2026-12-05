@@ -1,0 +1,1 @@
+{"hmac": "fe7ff8164292484ab3a98b703697259f0da02cecd924801633ec13fc7ddac91b", "payload": "{\"action\":\"PAUSE\",\"command_id\":\"c1\",\"confirm\":0,\"expires_at\":1796205530,\"issued_at\":1796205500,\"schema\":\"xai.command\",\"source\":\"dashboard_user\",\"version\":1}"}

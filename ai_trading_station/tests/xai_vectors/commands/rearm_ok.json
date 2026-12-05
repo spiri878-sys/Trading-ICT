@@ -1,0 +1,1 @@
+{"hmac": "a44a61cac421ac08caf033b2603d35750f0799616b8827b8331fb6231944127c", "payload": "{\"action\":\"REARM\",\"command_id\":\"c1\",\"confirm\":1,\"expires_at\":1796205630,\"issued_at\":1796205600,\"p_word\":\"RIARMA\",\"schema\":\"xai.command\",\"source\":\"dashboard_user\",\"version\":1}"}

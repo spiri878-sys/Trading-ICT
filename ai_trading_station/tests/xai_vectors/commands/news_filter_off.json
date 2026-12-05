@@ -1,0 +1,1 @@
+{"hmac": "4a9c507bf1cc969f44d6fb63a741c0f86d031ff1936ac352df15879705a5b398", "payload": "{\"action\":\"SET_NEWS_FILTER\",\"command_id\":\"c1\",\"confirm\":0,\"expires_at\":1796205630,\"issued_at\":1796205600,\"p_on\":0,\"schema\":\"xai.command\",\"source\":\"dashboard_user\",\"version\":1}"}
