@@ -3,6 +3,7 @@
 Data: COMEX gold futures (GC=F, Yahoo) as a proxy of XAUUSD (declared), DXY as intermarket driver.
 H1: ~2.4 years (Yahoo intraday limit). D1: since 2000 (robustness on a different timeframe).
 Usage: python scripts/research_run.py                 (cached Yahoo/FRED data, see datafeed.cache_all)
+       python scripts/research_run.py --csv DIR        (broker history exported by vps_kit/ESPORTA_DATI.bat)
        python scripts/research_run.py --mt5 XAUUSD     (on the VPS: years of the broker's own XAUUSD H1/M15 bars;
                                                         DXY driver if the broker offers a symbol, e.g. --dxy USDX)
 """
@@ -26,9 +27,19 @@ def fmt(x, nd=2):
 
 
 MT5 = {}
+CSV = {}
+SUF = [""]
 
 
 def load(tf):
+    if CSV:
+        import pandas as pd  # noqa: PLC0415
+        name = {"1h": "H1", "15m": "M15", "1d": "D1"}[tf]
+        g = pd.read_csv(Path(CSV["dir"]) / f"{CSV['symbol']}_{name}.csv.gz")
+        g.index = CSV["clock"].to_utc(g["time_server"].to_numpy())      # UTC from the broker's own server time
+        g.index.name = "utc"
+        g = g.rename(columns={"tick_volume": "volume"})[["open", "high", "low", "close", "volume", "spread"]]
+        return g, None
     if MT5:
         g = D.mt5_bars(MT5["symbol"], {"1h": "H1", "15m": "M15", "1d": "D1"}[tf], MT5["bars"], MT5["clock"])
         g = g.rename(columns={"tick_volume": "volume"})
@@ -77,7 +88,13 @@ def study(tf: str, max_hold: int):
 def main():
     t0 = time.time()
     a = sys.argv[1:]
-    if "--mt5" in a:
+    if "--csv" in a:                                  # broker history exported by vps_kit (ESPORTA_DATI.bat)
+        from xai.servertime import ServerClock  # noqa: PLC0415
+        CSV.update(dir=a[a.index("--csv") + 1], symbol=a[a.index("--symbol") + 1] if "--symbol" in a else "XAUUSD",
+                   clock=ServerClock(a[a.index("--server-time") + 1] if "--server-time" in a else "NY_CLOSE"))
+        SUF[0] = "_BROKER"
+        res = [study("15m", 64), study("1h", 48)]
+    elif "--mt5" in a:
         from xai.servertime import ServerClock  # noqa: PLC0415
         MT5.update(symbol=a[a.index("--mt5") + 1], bars=int(a[a.index("--bars") + 1]) if "--bars" in a else 60000,
                    dxy=a[a.index("--dxy") + 1] if "--dxy" in a else None,
@@ -86,10 +103,12 @@ def main():
             res = [study("15m", 64), study("1h", 48)]
     else:
         res = [study("1h", 48), study("1d", 20)]
-    (OUT / "risultati_lab.json").write_text(json.dumps(res, indent=1, default=str))
+    (OUT / f"risultati_lab{SUF[0]}.json").write_text(json.dumps(res, indent=1, default=str))
     L_ = ["# Risultati del laboratorio di ricerca (dati reali)", "",
           f"Generato da `scripts/research_run.py` in {time.time() - t0:.0f} s. Dati: "
-          + (f"barre del broker MT5 ({MT5['symbol']}), driver {MT5.get('dxy') or 'nessuno'}. " if MT5 else
+          + (f"storico del broker esportato da MT5 ({CSV['symbol']}, cartella {CSV['dir']}), regola oraria "
+             f"{CSV['clock'].rule}, nessun driver intermarket. " if CSV else
+             f"barre del broker MT5 ({MT5['symbol']}), driver {MT5.get('dxy') or 'nessuno'}. " if MT5 else
              "futures oro COMEX (GC=F, Yahoo) come **proxy** di XAUUSD (base e orari diversi dallo spot del broker); "
              "DXY come driver intermarket. ") +
           "Costi: spread 0,30 $ + slittamento 0,10 $ per lato. Ingresso all'apertura della barra dopo il segnale; "
@@ -117,7 +136,7 @@ def main():
             L_.append(f"| {k} | {m.get('n', 0)} | {fmt(m.get('expectancy_r'))} | {fmt(m.get('pf'))} | "
                       f"{fmt(m.get('max_dd_r'), 1)} | {fmt(m.get('trades_per_week'))} |")
         L_.append("")
-    (OUT / "RISULTATI_LAB.md").write_text("\n".join(L_) + "\n")
+    (OUT / f"RISULTATI_LAB{SUF[0]}.md").write_text("\n".join(L_) + "\n")
     print("\n".join(L_))
 
 

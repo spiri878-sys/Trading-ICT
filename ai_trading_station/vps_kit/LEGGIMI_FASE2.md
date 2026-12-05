@@ -1,4 +1,11 @@
-# Kit FASE 2 – verifica tecnica sul VPS (Vantage MT5, conto DEMO)
+# Kit FASE 2 – verifica tecnica (PC o VPS Windows, Vantage MT5, conto DEMO)
+
+## Strada veloce: solo i dati (2-5 minuti, nessun passo a mano)
+MetaTrader 5 Vantage aperto, poi doppio clic su **`ESPORTA_DATI.bat`**. Legge lo storico XAUUSD del broker
+(M15, H1, H4, D1), controlla l'ora del server e la qualità dei dati, e crea in `risultati\` il file
+`FASE2_RISULTATI_<data>.zip` da mandarmi. Non compila, non avvia l'Executor, non invia ordini.
+
+## Strada completa (verifica di tutto il sistema)
 
 Il kit **non invia ordini**, non tocca posizioni, lotto o protezioni, non accende l'Algo Trading.
 Le prove con l'Executor partono solo se il programma verifica da sé: conto DEMO, pulsante Algo Trading spento,

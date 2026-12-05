@@ -1303,6 +1303,8 @@ def main(argv=None):
     ap.add_argument("--symbol", help="nome del simbolo dell'oro (predefinito: XAUUSD o il primo XAU*USD)")
     ap.add_argument("--out", help="cartella dei risultati")
     ap.add_argument("--no-data", action="store_true", help="non esportare lo storico in CSV")
+    ap.add_argument("--solo-dati", action="store_true",
+                    help="solo esportazione dello storico (niente compilazione, niente Executor, nessun passo a mano)")
     ap.add_argument("--simulate", action="store_true", help="SOLO per provare il kit senza MT5 (rapporto NON valido)")
     args = ap.parse_args(argv)
     R = Run(args)
@@ -1320,9 +1322,13 @@ def main(argv=None):
     if ok:
         R.say("\n[5] Conto"); R.guard(5, check_5, R)
         R.say("\n[6] Simbolo"); R.guard(6, check_6, R)
-        R.say("\n[2-4] Copia dei sorgenti (con backup) e compilazione"); R.guard(2, check_compile, R)
-        R.say("\n[15] Autotest MT5"); R.guard(15, check_15, R)
-        if R.sym:
+        if not args.solo_dati:
+            R.say("\n[2-4] Copia dei sorgenti (con backup) e compilazione"); R.guard(2, check_compile, R)
+            R.say("\n[15] Autotest MT5"); R.guard(15, check_15, R)
+        if R.sym and args.solo_dati:
+            R.say("\n[7] Ora del server"); R.guard(7, check_7, R)
+            R.say("\n[10] Storico (alcuni minuti)"); R.guard(10, check_10, R)
+        elif R.sym:
             R.say("\n[7] Ora del server"); R.guard(7, check_7, R)
             R.say("\n[8] Tick e orologi"); R.guard(8, check_8, R)
             R.say("\n[9] Regola oraria del sistema"); R.guard(9, check_9, R)
@@ -1336,7 +1342,8 @@ def main(argv=None):
             pass
     for k in TITLES:
         if k not in R.items:
-            R.add(k, NT, "non eseguito (prerequisiti mancanti: vedi i controlli precedenti)", [], [])
+            R.add(k, NT, "non eseguito in modalita' solo dati" if args.solo_dati else
+                  "non eseguito (prerequisiti mancanti: vedi i controlli precedenti)", [], [])
     v = verdict(R)
     R.say("\n" + "#" * 78)
     R.say(f"VERDETTO: {v[0]}")
