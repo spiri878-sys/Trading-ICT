@@ -1,3 +1,4 @@
+import MemoryPanel from "./Memory";
 import { useEffect, useRef, useState } from "react";
 import { Robot, RobotState, STATE_STYLE } from "./robot";
 import { makeCommand, Params } from "./sign";
@@ -192,6 +193,7 @@ export default function App() {
           </Panel>
           <Commands token={token} />
         </div>
+        <div className="full"><MemoryPanel b={b} /></div>
       </main>
     </div>
   );

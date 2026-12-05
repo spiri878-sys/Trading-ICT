@@ -162,3 +162,43 @@ def test_price_moved_rr_too_low(tmp_path, fire):
     src.quote = lambda: dict(q(), bid=q()["bid"] + 50, ask=q()["ask"] + 50)     # price ran far above the setup
     st = B.Brain(cfg(), src, tmp_path, ai([AGREE, AGREE])).cycle(NOW)
     assert st["robot"] == "WAIT" and "R:R" in st["reasons"][0]
+
+
+def test_brain_market_memory_and_context(tmp_path, fire):
+    exec_state(tmp_path)
+    c = cfg(ai_level=0, memory_path=str(tmp_path / "mem.db"))
+    c.strategies = [B.StrategyEntry("TEST", "DEMO", quant_only=True)]
+    st = B.Brain(c, Replay(), tmp_path).cycle(NOW)
+    m = st["market"]
+    assert "error" not in m and m["memory"]["update"]["new_bars"] == 700
+    assert m["memory"]["series"][0]["source"] == "BROKER_MT5" and m["live"]["rule"].startswith("solo osservazione")
+    assert st["robot"] == "BUY"
+    assert "analogs" in st["proposal"] and st["proposal"]["analogs"]["source"] == "BROKER_MT5"
+    assert len(st["context"]["questions"]) == 11 and st["context"]["explanation"].startswith("Propongo BUY")
+    rec = json.loads((tmp_path / "decisions.jsonl").read_text().splitlines()[-1])
+    assert rec["context"]["11_invalidazione"]
+
+
+def test_brain_analog_gate_blocks_only_when_enabled(tmp_path, fire, monkeypatch):
+    exec_state(tmp_path)
+    neg = {"comparable": {"n": 40, "ci90": [-0.5, -0.1]}}
+    monkeypatch.setattr(B.AN, "compare", lambda *a, **k: neg)
+    c = cfg(ai_level=0, memory_path=str(tmp_path / "mem.db"))
+    c.strategies = [B.StrategyEntry("TEST", "DEMO", quant_only=True)]
+    assert B.Brain(c, Replay(), tmp_path).cycle(NOW)["robot"] == "BUY"           # default: informative only
+    c.analog_gate = True
+    d2 = tmp_path / "g"
+    d2.mkdir()
+    exec_state(d2)
+    st = B.Brain(c, Replay(), d2).cycle(NOW)
+    assert st["robot"] == "WAIT" and "analoghi" in st["reasons"][0]
+    assert not (d2 / "decision.json").exists()
+
+
+def test_brain_market_failure_never_blocks(tmp_path, fire, monkeypatch):
+    exec_state(tmp_path)
+    monkeypatch.setattr(B.HI, "analyse", lambda *a, **k: 1 / 0)
+    c = cfg(ai_level=0)
+    c.strategies = [B.StrategyEntry("TEST", "DEMO", quant_only=True)]
+    st = B.Brain(c, Replay(), tmp_path).cycle(NOW)
+    assert "error" in st["market"] and st["robot"] == "BUY"

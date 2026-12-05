@@ -2,3 +2,4 @@ data/
 __pycache__/
 node_modules/
 dashboard/dist/
+research/market_memory.sqlite

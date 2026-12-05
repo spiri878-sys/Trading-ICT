@@ -8,11 +8,30 @@
     "setup_tf": "M15",
     "min_score": 60,
     "ai_level": 2,
-    "drivers": {"EURUSD": "EURUSD", "USDJPY": "USDJPY", "XAGUSD": "XAGUSD"},
+    "drivers": {
+      "EURUSD": "EURUSD",
+      "USDJPY": "USDJPY",
+      "XAGUSD": "XAGUSD"
+    },
     "strategies": [
-      {"name": "FAILED_BREAKOUT", "stage": "RESEARCH", "quant_only": false},
-      {"name": "BREAKOUT_RETEST", "stage": "RESEARCH", "quant_only": false}
-    ]
+      {
+        "name": "FAILED_BREAKOUT",
+        "stage": "RESEARCH",
+        "quant_only": false
+      },
+      {
+        "name": "BREAKOUT_RETEST",
+        "stage": "RESEARCH",
+        "quant_only": false
+      }
+    ],
+    "memory_path": "C:/XAI/market_memory.sqlite",
+    "memory_source": "BROKER_MT5",
+    "analog_gate": false
   },
-  "ai": {"enabled": false, "daily_budget_usd": 2.0, "monthly_budget_usd": 30.0}
+  "ai": {
+    "enabled": false,
+    "daily_budget_usd": 2.0,
+    "monthly_budget_usd": 30.0
+  }
 }

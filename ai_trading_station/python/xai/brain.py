@@ -24,6 +24,7 @@ import pandas as pd
 from . import mtf, news, protocol, quality, strategies as SE
 from . import intermarket as IM
 from . import ai as AI
+from . import analogs as AN, context as CX, history as HI, live as LV, memory as MEM, sessions as SS
 
 TF_SEC = {"M1": 60, "M5": 300, "M15": 900, "M30": 1800, "H1": 3600, "H4": 14400, "D1": 86400}
 ROBOT = ["ANALYZING", "SCANNING", "WAIT", "BUY", "SELL", "NEWS_ALERT", "POSITION_MONITORING", "LEARNING", "ERROR",
@@ -51,6 +52,13 @@ class BrainConfig:
     news_block_stabilizing: bool = False
     drivers: dict = field(default_factory=dict)              # system name -> broker symbol (H1 closes)
     intermarket_in_score: bool = False   # C17: off until the lab shows it improves out of sample (it did not)
+    # price action intelligence + market memory (informative; gates OFF until validated in the lab, C17)
+    market_context: bool = True
+    history_bars: dict = field(default_factory=lambda: {"D1": 2000, "H4": 3000, "H1": 6000})
+    memory_path: str = ""            # SQLite file of the market memory ("" = no memory)
+    memory_source: str = "BROKER_MT5"    # live memory = the broker's XAUUSD, never mixed with futures
+    memory_bars: int = 20000         # setup-TF bars read for the memory (incremental after the first build)
+    analog_gate: bool = False        # True: WAIT when comparable cases are significantly NEGATIVE (CI90 < 0)
 
     @staticmethod
     def load(path: Path) -> "BrainConfig":
@@ -66,6 +74,8 @@ class Source:
     def bars(self, tf: str, n: int) -> pd.DataFrame: ...
     def quote(self) -> dict: ...
     def driver(self, symbol: str, n: int) -> pd.Series | None: return None
+    def ticks(self, seconds: int) -> pd.DataFrame | None: return None      # real-time: recent ticks (bid/ask)
+    def forming(self, tf: str) -> dict | None: return None                 # real-time: the bar still open
 
 
 class MT5Source(Source):
@@ -100,12 +110,39 @@ class MT5Source(Source):
         return {"bid": t.bid, "ask": t.ask, "time": int(t.time) - self._offset(), "last_change": self._last_change,
                 "point": i.point, "spread_median": i.spread, "market_open": i.trade_mode != 0}
 
+    def ticks(self, seconds=900):
+        """Ticks of the last `seconds` (bid/ask, UTC index). copy_ticks_from with COPY_TICKS_ALL."""
+        import datetime as _dt                      # noqa: PLC0415
+        off = self._offset()
+        start = _dt.datetime.fromtimestamp(time.time() + off - seconds, tz=_dt.timezone.utc)
+        r = self.mt5.copy_ticks_from(self.symbol, start, 100000, self.mt5.COPY_TICKS_ALL)
+        if r is None or len(r) == 0:
+            return None
+        df = pd.DataFrame(r)
+        df.index = pd.to_datetime(df["time_msc"] - off * 1000, unit="ms", utc=True)
+        return df[["bid", "ask"]]
+
+    def forming(self, tf):
+        """The bar still open (position 0): IN CORSO, never used for entries."""
+        r = self.mt5.copy_rates_from_pos(self.symbol, getattr(self.mt5, f"TIMEFRAME_{tf}"), 0, 1)
+        if r is None or len(r) == 0:
+            return None
+        b = r[0]
+        return {"time": int(b["time"]) - self._offset(), "open": float(b["open"]), "high": float(b["high"]),
+                "low": float(b["low"]), "close": float(b["close"]), "tick_volume": int(b["tick_volume"])}
+
     def driver(self, symbol, n):
         r = self.mt5.copy_rates_from_pos(symbol, self.mt5.TIMEFRAME_H1, 1, n)
         if r is None or len(r) == 0:
             return None
         df = pd.DataFrame(r)
         return pd.Series(df["close"].values, index=pd.to_datetime(df["time"] - self._offset(), unit="s", utc=True))
+
+
+def _analogs_negative(an: dict | None) -> bool:
+    """True only when the comparable cases are enough (>= 30) and their 90% interval is entirely below zero."""
+    c = (an or {}).get("comparable", {})
+    return c.get("n", 0) >= AN.MIN_N and "ci90" in c and c["ci90"][1] < 0
 
 
 def short_id(now: int, sig) -> str:
@@ -120,6 +157,8 @@ class Brain:
         self.dir.mkdir(parents=True, exist_ok=True)
         self.last_setup_bar = None
         self.last = {}
+        self.mem = MEM.connect(cfg.memory_path) if cfg.memory_path else None
+        self._hist = {"key": None}
 
     # ---------------------------------------------------------------- helpers
     def _read_json(self, name):
@@ -197,6 +236,7 @@ class Brain:
                                g.index[-1])
                 im_ctx = r["context"]
                 st["intermarket"] = {"context": im_ctx, "bias": r["bias"], "excluded": r["excluded"]}
+        self._market(frames, now, st)
         # 4. position / safety states first
         if exe and exe.get("kill_switch"):
             st.update(robot="ERROR", reasons=["KILL_SWITCH " + exe.get("kill_reason", "")])
@@ -249,12 +289,22 @@ class Brain:
         st["proposal"] = {"action": p.action, "family": sig.family, "entry": sig.entry, "sl": sig.sl, "tp": sig.tp,
                           "rr": round(sig.rr, 2), "score": sig.score, "confluence": sig.confluence,
                           "reasons": sig.reasons, "invalidation": sig.invalidation}
+        self._setup_context(f, i, sig, S, st, now)
+        rec["context"] = st.get("context", {}).get("questions")
+        if self.cfg.analog_gate and _analogs_negative(st["proposal"].get("analogs")):
+            why = "casi storici comparabili significativamente negativi (filtro analoghi attivo)"
+            st.update(robot="WAIT", reasons=[why])
+            self._audit({**rec, "final": "WAIT", "why": why})
+            return self._finish(st, now)
         entry = self._allowed(sig.family, st["executor"]["is_real"])
         level = self.cfg.ai_level
         if level >= 2 and (S.conflicts or sig.score < 70 or phase in ("STABILIZING", "READABLE")):
             level = 3                                            # borderline: independent second opinion
         if self.ai is not None and level > 0:
-            res = self.ai.review(AI.proposal_text(sig, S, f.regime[i], im_ctx, phase), level, now)
+            txt = AI.proposal_text(sig, S, f.regime[i], im_ctx, phase)
+            if st.get("context"):
+                txt += "\n\nCONTESTO STORICO (fatti calcolati dal sistema):\n" + st["context"]["explanation"]
+            res = self.ai.review(txt, level, now)
         else:
             res = {"decision": "SKIPPED", "opinions": [], "why": "AI non configurata"}
         st["ai"] = {"decision": res["decision"], "why": res["why"],
@@ -286,6 +336,73 @@ class Brain:
         rec.update(decision_id=did)
         self._audit(rec)
         return self._finish(st, now)
+
+    # ---------------------------------------------------------------- price action intelligence + memory
+    def _market(self, frames, now, st):
+        """Historical price action (deep history, recomputed only on a new H1 bar), session intelligence,
+        real-time observation and the incremental update of the market memory. Informative: any failure is
+        reported in the state and never blocks the protections or creates a trade."""
+        if not self.cfg.market_context:
+            return
+        tnow = pd.Timestamp(now, unit="s", tz="UTC")
+        try:
+            key = frames["H1"].index[-1]
+            if self._hist["key"] != key:
+                deep = {}
+                for tf in ("D1", "H4", "H1"):
+                    try:
+                        deep[tf] = self.src.bars(tf, self.cfg.history_bars.get(tf, 700))
+                    except Exception:                        # noqa: BLE001 - fall back to the cycle's bars
+                        deep[tf] = frames[tf]
+                a = HI.analyse(deep, tnow)
+                mem = None
+                if self.mem is not None:
+                    try:
+                        dfm = self.src.bars(self.cfg.setup_tf, self.cfg.memory_bars)
+                        mem = MEM.update(self.mem, dfm, self.cfg.memory_source, self.cfg.symbol, self.cfg.setup_tf)
+                        MEM.store_zones(self.mem, self.cfg.memory_source, self.cfg.symbol, deep, tnow)
+                    except Exception as e:                   # noqa: BLE001
+                        mem = {"error": f"{type(e).__name__}: {e}"}
+                self._hist = {"key": key, "analysis": a, "sstats": SS.session_stats(deep["H1"]), "memory": mem,
+                              "data": {tf: {"bars": len(d), "from": str(d.index[0]), "to": str(d.index[-1])}
+                                       for tf, d in deep.items()}}
+            a = self._hist["analysis"]
+            levels = {k: v["price"] for k, v in a["liquidity"].get("levels", {}).items()}
+            for s_, r in a["liquidity"].get("sessions_today", {}).items():
+                levels[f"{s_}_HIGH"], levels[f"{s_}_LOW"] = r["high"], r["low"]
+            for z in sorted(a["zones"], key=lambda z: abs(z["dist_atr"]))[:3]:
+                levels[f"ZONA_{z['role']}_{z['low']:.0f}"] = (z["low"] + z["high"]) / 2
+            lv = LV.observe(frames["M1"], self.src.ticks(900), self.src.forming("M1"), levels, tnow)
+            mem_info = MEM.summary(self.mem) if self.mem is not None else []
+            st["market"] = {
+                "source": "broker MT5 (bid OHLC, tick volume = numero di tick, non volume reale)",
+                "history_data": self._hist["data"], "session": SS.primary(tnow), "session_flags": sorted(SS.flags(tnow)),
+                "session_stats": self._hist["sstats"], "origin": a["origin"], "horizons": a["horizons"],
+                "zones": a["zones"][:8], "liquidity": a["liquidity"], "breakouts": a["breakouts_h1"][-6:],
+                "volatility": a["volatility"], "phase_h4": a["phase_h4"], "phase_d1": a["phase_d1"],
+                "imbalances": a["imbalances"], "swings_h4": a["swings_h4"][-6:], "live": lv,
+                "memory": {"update": self._hist.get("memory"), "series": mem_info}}
+            ctx = CX.build(a, st.get("mtf"), None, lv, None, st.get("news"), st["market"]["session"],
+                           self._hist["sstats"])
+            st["context"] = ctx
+        except Exception as e:                               # noqa: BLE001
+            st["market"] = {"error": f"{type(e).__name__}: {e}"}
+
+    def _setup_context(self, f, i, sig, S, st, now):
+        """Before a BUY/SELL: comparable historical cases (memory of the broker data) + the 11 context answers."""
+        an = None
+        try:
+            if self.mem is not None:
+                cur = {**HI.case_features(f, i, sig.direction, S.bias), "family": sig.family, "dir": sig.direction,
+                       "session": SS.primary(f.t[i])}
+                an = AN.compare(self.mem, self.cfg.memory_source, self.cfg.symbol, self.cfg.setup_tf, cur, now)
+                st["proposal"]["analogs"] = an
+        except Exception as e:                               # noqa: BLE001
+            st["proposal"]["analogs"] = {"error": f"{type(e).__name__}: {e}"}
+        if self._hist.get("analysis") is not None:
+            mk = st.get("market", {})
+            st["context"] = CX.build(self._hist["analysis"], st.get("mtf"), st["proposal"], mk.get("live"), an,
+                                     st.get("news"), mk.get("session", ""), self._hist.get("sstats"))
 
     def _hints(self, frames, now, phase):
         """Guardian hints from M15 structure: last confirmed swing low/high and invalidation (CHoCH against)."""

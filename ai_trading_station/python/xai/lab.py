@@ -81,11 +81,49 @@ def intermarket_ctx(f: SE.F, window: int = 120) -> np.ndarray:
     return out
 
 
+def simulate(f: SE.F, i: int, d: int, sl: float, tp: float, bt: BTConfig = BTConfig()):
+    """One trade with the pessimistic execution model. Signal at the close of bar i.
+    Returns (k_entry, j_exit, entry, exit, reason, r, mfe_r, mae_r) or None if the entry is impossible.
+    mfe/mae = best/worst excursion in R reached before the exit (diagnostics for the memory)."""
+    c = bt.costs
+    k = i + 1
+    if k >= f.n:
+        return None
+    entry = f.o[k] + d * (c.spread / 2 + c.slippage)
+    risk = (entry - sl) * d
+    if risk <= 0 or (tp - entry) * d <= 0:
+        return None
+    sl0, exit_px, reason, j, be_done = sl, None, "TIME", k, False
+    mfe = mae = 0.0
+    while j <= min(k + bt.max_hold - 1, f.n - 1):
+        o, h, l, cl = f.o[j], f.h[j], f.l[j], f.c[j]
+        if d == 1 and l <= sl:
+            exit_px, reason = (min(o, sl) if j > k else sl), ("BE" if be_done else "SL")
+        elif d == -1 and h >= sl:
+            exit_px, reason = (max(o, sl) if j > k else sl), ("BE" if be_done else "SL")
+        elif (d == 1 and h >= tp) or (d == -1 and l <= tp):
+            exit_px, reason = tp, "TP"
+        mfe = max(mfe, ((h if d == 1 else l) - entry) * d / risk)
+        mae = min(mae, ((l if d == 1 else h) - entry) * d / risk)
+        if exit_px is not None:
+            break
+        if bt.break_even_at_r > 0 and not be_done and (cl - entry) * d >= bt.break_even_at_r * risk:
+            sl, be_done = entry + d * 0.05 * risk, True        # from the NEXT bar on
+        j += 1
+    if exit_px is None:
+        j = min(j, f.n - 1)
+        exit_px = f.c[j]
+        if j == f.n - 1 and j < k + bt.max_hold - 1:
+            reason = "OPEN"                                    # not resolved yet: the data ends
+    exit_px -= d * (c.spread / 2 + c.slippage)
+    r = ((exit_px - entry) * d - c.commission) / risk
+    return k, j, entry, exit_px, reason, r, mfe, mae
+
+
 def backtest(f: SE.F, families: list[str], ecfg: SE.EngineConfig = SE.EngineConfig(), bt: BTConfig = BTConfig(),
              bias: np.ndarray | None = None, im: np.ndarray | None = None, start: int = 0, end: int | None = None
              ) -> list[Trade]:
     end = f.n - 1 if end is None else min(end, f.n - 1)
-    c = bt.costs
     trades: list[Trade] = []
     i = max(start, 210)
     day_count: dict = {}
@@ -100,34 +138,12 @@ def backtest(f: SE.F, families: list[str], ecfg: SE.EngineConfig = SE.EngineConf
             i += 1
             continue
         s = p.signal
-        d = s.direction
-        k = i + 1
-        entry = f.o[k] + d * (c.spread / 2 + c.slippage)
-        risk = (entry - s.sl) * d
-        if risk <= 0 or (s.tp - entry) * d <= 0:           # the open already jumped past stop/target: skip
+        res = simulate(f, i, s.direction, s.sl, s.tp, bt)
+        if res is None:                                    # the open already jumped past stop/target: skip
             i += 1
             continue
-        sl, exit_px, reason, j = s.sl, None, "TIME", k
-        be_done = False
-        while j <= min(k + bt.max_hold - 1, f.n - 1):
-            o, h, l, cl = f.o[j], f.h[j], f.l[j], f.c[j]
-            # stop first (pessimistic), with gap handling
-            if d == 1 and l <= sl:
-                exit_px, reason = (min(o, sl) if j > k else sl), ("BE" if be_done else "SL")
-            elif d == -1 and h >= sl:
-                exit_px, reason = (max(o, sl) if j > k else sl), ("BE" if be_done else "SL")
-            elif (d == 1 and h >= s.tp) or (d == -1 and l <= s.tp):
-                exit_px, reason = s.tp, "TP"
-            if exit_px is not None:
-                break
-            if bt.break_even_at_r > 0 and not be_done and (cl - entry) * d >= bt.break_even_at_r * risk:
-                sl, be_done = entry + d * 0.05 * risk, True    # from the NEXT bar on
-            j += 1
-        if exit_px is None:
-            j = min(j, f.n - 1)
-            exit_px = f.c[j]
-        exit_px -= d * (c.spread / 2 + c.slippage)           # closing at bid (buy) / ask (sell) with slippage
-        r = ((exit_px - entry) * d - c.commission) / risk
+        k, j, entry, exit_px, reason, r, _, _ = res
+        d = s.direction
         trades.append(Trade(s.family, d, i, f.t[k], entry, s.sl, s.tp, exit_px, f.t[j], reason, r, s.score,
                             ",".join(s.confluence)))
         day_count[f.day[k]] = day_count.get(f.day[k], 0) + 1

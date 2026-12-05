@@ -1,6 +1,6 @@
 # Risultati del laboratorio di ricerca (dati reali)
 
-Generato da `scripts/research_run.py` in 48 s. Dati: futures oro COMEX (GC=F, Yahoo) come **proxy** di XAUUSD (base e orari diversi dallo spot del broker); DXY come driver intermarket. Costi: spread 0,30 $ + slittamento 0,10 $ per lato. Ingresso all'apertura della barra dopo il segnale; se stop e target sono toccati nella stessa barra vince lo stop. Solo risultati **fuori campione** (walk-forward ancorato, 4 finestre, R:R scelto solo sul passato).
+Generato da `scripts/research_run.py` in 47 s. Dati: futures oro COMEX (GC=F, Yahoo) come **proxy** di XAUUSD (base e orari diversi dallo spot del broker); DXY come driver intermarket. Costi: spread 0,30 $ + slittamento 0,10 $ per lato. Ingresso all'apertura della barra dopo il segnale; se stop e target sono toccati nella stessa barra vince lo stop. Solo risultati **fuori campione** (walk-forward ancorato, 4 finestre, R:R scelto solo sul passato).
 
 Criteri per passare in DEMO (docs/02): >=200 trade OOS, aspettativa >0,10R, PF >1,25, >=70% anni positivi, batte il caso p<0,05, Monte Carlo p5 >0, >=70% varianti di parametri positive.
 

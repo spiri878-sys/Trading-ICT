@@ -14,7 +14,9 @@ superato i criteri di validazione: in demo il sistema osserva e registra finché
 | `docs/01_ANALISI_E_ARCHITETTURA.md` | decisioni sulle specifiche (C1-C20), architettura, fasi |
 | `docs/02_MATRICE_VERIFICA.md` | requisito → prova → stato; criteri di promozione |
 | `docs/03_AVVIO_E_COLLAUDO.md` | installazione, avvio, collaudo MT5 e demo |
+| `docs/05_VERIFICA_PRICE_ACTION_MEMORIA.md` | price action in tempo reale e memoria storica: verifica prima/dopo |
 | `research/RISULTATI_LAB.md` | risultati del laboratorio su dati reali (generato) |
+| `research/MEMORIA.md` | casi archiviati nella memoria storica (generato da `scripts/build_memory.py`) |
 
 | Modulo | Python | MT5 | Test |
 |---|---|---|---|
@@ -31,4 +33,6 @@ superato i criteri di validazione: in demo il sistema osserva e registra finché
 | M10 AI, secondo parere, costi | `ai.py` | – | `test_xai_ai.py` |
 | M11 Servizio locale + dashboard | `service.py`, `scripts/xai_service.py` | – | `test_xai_service.py`, `dashboard/src/sign.test.ts` |
 | M12 Brain | `brain.py` | – | `test_xai_brain.py` |
+| Price action in tempo reale, sessioni, storico | `live.py`, `sessions.py`, `history.py`, `context.py` | – | `test_xai_history.py`, `test_xai_memory.py` |
+| Memoria storica + casi simili | `memory.py`, `analogs.py`, `scripts/build_memory.py` | – | `test_xai_memory.py`, `test_xai_brain.py` |
 | Autotest MT5 | | `Scripts/XAI_SelfTest.mq5` | vettori in `tests/xai_vectors/` |
