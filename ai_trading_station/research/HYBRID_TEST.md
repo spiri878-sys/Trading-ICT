@@ -4,7 +4,7 @@ Script: `scripts/hybrid_test.py` (descrizione della meccanica e del metodo in te
 Dati: oro M15 del broker 2008-2026; Bitcoin M1 Binance 2018-01 -> 2026-10 (4,6 milioni di barre).
 Periodi: oro scoperta 2012-19 / conferma 2020-22 / finale 2023-26; BTC 2018-21 / 2022-23 / 2024-26.
 Griglia: 1080 combinazioni per mercato (canale N barre M15, stop %, pareggio, lucchetto, trailing, chiusura 24h o mai).
-Il file JSON completo (research/hybrid_test_*.json) NON e' nel repository: si ricrea col comando nello script.
+Risultati completi: research/hybrid_test_XAUUSD.json e research/hybrid_test_BTCUSD.json.
 
 ## Verdetto
 - **Stile del venditore** (pareggio+17 punti subito, poi trailing, tante operazioni): BTC 0 varianti su 120 positive
