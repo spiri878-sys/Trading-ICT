@@ -30,21 +30,25 @@ Precedenza in caso di conflitto: il prompt più recente prevale; dove resta un'a
 | C15 | Backtest dell'AI. | Il core deterministico si testa nel tester; l'AI con replay di snapshot salvati e demo forward. Mai dichiararli equivalenti. |
 | C16 | "Sistema autonomo" vs "nessuna strategia live senza approvazione". | Autonomo nell'analisi, nella ricerca e nella gestione; l'attivazione live di una strategia richiede validazione **e** approvazione dell'utente. |
 | C17 | Intermarket e news "fondamentali" vs "dimostrare che migliorano". | Il laboratorio confronta A (senza intermarket), B (con intermarket), C (con intermarket + news). Un modulo entra nelle decisioni solo se migliora il fuori campione. |
+| C19 | Brain dentro l'EA (Definitivo) vs analisi, AI, news e laboratorio in Python. | Il **Brain gira in Python** sul VPS (pacchetto ufficiale `MetaTrader5`): stesso codice per live e laboratorio, niente gemello MQL5 da tenere allineato. In MT5 restano Executor, Risk Manager, Position Guardian, Reconciler e filtro notizie: **funzionano anche se Python è spento** (proteggono la posizione, nessun nuovo ingresso senza decisioni fresche). |
+| C20 | WebSocket (prompt dashboard) vs dipendenze minime. | Server-Sent Events + POST: aggiornamenti in un verso e comandi firmati, stessa protezione (solo 127.0.0.1 + token). Accesso remoto solo con tunnel SSH/RDP. |
 | C18 | Dati richiesti vs dati disponibili. | DXY, Treasury, TIPS, COMEX, COT, ETF e opzioni spesso **non sono nel broker MT5** o sono a pagamento/ritardati. Ogni serie dichiara fonte, ritardo e qualità; le serie ritardate (FRED giornaliero, COT settimanale) non si usano per decisioni intraday; nessun dato mancante viene inventato. |
 
-## 2. Mappa dei moduli e dipendenze
+## 2. Mappa dei moduli e dipendenze (aggiornata con C19)
 
 ```
- MT5 (VPS)                                         Servizio locale Python                   Browser
- ┌──────────────────────────────┐                  ┌──────────────────────────────┐        ┌──────────────┐
- │ DataQuality (M3) ◄─ tick/barre│                  │ Intermarket / Correlation (M4)│        │ Dashboard     │
- │ Regime, Struttura, Livelli    │   file atomici   │ News + FOMC/NFP/CPI (M6)      │  WS    │ React + 3D    │
- │ Strategy Engine + Portfolio   │◄────────────────►│ AI adapter + Cost manager (M7)│◄──────►│ Control Room  │
- │ AI Brain (proposte)           │  decisioni (M1)  │ Bridge + server locale (M8)   │ token  │ (solo         │
- │ Risk Manager (M2) ─┐          │  comandi firmati │ Research Lab (M9)             │        │  richieste)   │
- │ Executor ──────────┴─► ordini │                  │ Database decisioni/audit      │        └──────────────┘
- │ Position Guardian, Reconciler │                  └──────────────────────────────┘
- └──────────────────────────────┘
+ MT5 (VPS Windows)                        Servizio locale Python (stesso VPS)          Browser (127.0.0.1)
+ ┌────────────────────────────────┐       ┌──────────────────────────────────┐        ┌─────────────────┐
+ │ XAI_Executor.mq5               │ file  │ Brain (M12): dati MT5 → qualità   │  SSE   │ Dashboard React │
+ │  Risk Manager (M2) solo XAUUSD │ atom. │  → 7 TF (M6) → strategie (M7)     │ +token │ + robot 3D      │
+ │  Data Quality quotazione (M3)  │◄─────►│  → news (M9) → AI (M10) → gate    │◄──────►│ Control Room    │
+ │  Position Guardian (M5)        │       │ Intermarket (M4)                  │        │ (firma comandi  │
+ │  Reconciler + diario intenti   │       │ Servizio 127.0.0.1 (M11)          │        │  nel browser)   │
+ │  Execution stats, anomalie     │       │ Laboratorio (M8), audit decisioni │        └─────────────────┘
+ │  Filtro notizie calendario MT5 │       └──────────────────────────────────┘
+ └────────────────────────────────┘
+ file in Terminal\Common\Files\XAI\: decision.json, guard_hints.json, cmd_*.json  (verso MT5)
+                                     exec_state.json, result.json, calendar.json (da MT5)
 ```
 Dipendenze: DataQuality → tutto (senza dati VALID nessun ingresso). Protocollo M1 → Brain, Executor, servizio.
 Risk Manager → Executor (unico che invia ordini, solo XAUUSD). Intermarket e News → Brain (solo contesto, mai
@@ -86,23 +90,22 @@ interpretazioni sempre separati.
 | DEGRADED, DATA_ERROR, API_ERROR, KILL_SWITCH | ERROR |
 | heartbeat MT5/servizio scaduto | DISCONNECTED |
 
-## 4. Fasi (dall'ultimo prompt) e stato
+## 4. Fasi (dall'ultimo prompt) e stato al 05/12/2026
 
 | Fase | Contenuto | Stato |
 |---|---|---|
-| 1 Audit | analisi delle specifiche, decisioni, architettura | ✅ questo documento |
-| 2 Core | protocollo (M1) ✅, Risk Manager + solo XAUUSD (M2) ✅, comandi dashboard firmati ✅ (Python); Brain, Executor, Position Guardian, Reconciler | in corso |
-| 3 Multi-timeframe | qualità dati 7 TF (M3) ✅; regime, struttura, livelli | in corso |
-| 4 Global Market Intelligence | motore correlazioni (M4) ✅ Python; acquisizione dati reali | in corso |
-| 5 News | calendario, breaking news, FOMC/NFP/CPI | da fare |
-| 6 Strategy Engine | famiglie di strategie, ciclo di vita | da fare |
-| 7 Research & Learning | backtest, walk-forward, Monte Carlo, ablation A/B/C, drift | da fare |
-| 8 Security & Recovery | firma comandi ✅; backup, riconciliazione, heartbeat | da fare |
-| 9 Dashboard | React + Three.js, robot 3D | da fare |
-| 10-12 | integrazione, test MT5/demo, rilascio | da fare |
+| 1 Audit | analisi, decisioni C1-C20, architettura | ✅ |
+| 2 Core | protocollo, Risk Manager, Executor, Guardian, Reconciler, comandi firmati | 🟨 Python ✅, MT5 da compilare e collaudare |
+| 3 Multi-timeframe | qualità dati, regime, struttura (BOS/CHOCH/FVG/OB/breaker/sweep), livelli, 7 TF | 🟦 |
+| 4 Global Market Intelligence | correlazioni, dati reali Yahoo/FRED con provenienza | 🟦 (live: solo i simboli del broker) |
+| 5 News | fasi, filtro calendario MT5, FOMC/NFP/CPI, fonti, anti-injection | 🟦 + 🟨 (filtro MT5) |
+| 6 Strategy Engine | 18 famiglie, punteggio, fusione segnali, ciclo di vita | 🟦 |
+| 7 Research & Learning | backtest, walk-forward, Monte Carlo, perturbazione, caso, ablation, drift | 🟦 eseguito su dati reali: nessuna strategia promossa |
+| 8 Security & Recovery | firma comandi, token, riconciliazione, diario intenti, heartbeat | 🟨 |
+| 9 Dashboard | React + Three.js, robot 10 stati, Control Room | 🟦 provata con dati simulati |
+| 10-12 | collaudo MT5, demo ≥ 8 settimane, rilascio | ⬜ sul tuo VPS |
 
-"✅" = test automatici superati in Python; per i moduli che hanno anche una versione MT5 manca ancora la
-compilazione e l'autotest in MetaTrader (vedi `03_AVVIO_E_COLLAUDO.md`).
+Legenda in `02_MATRICE_VERIFICA.md`.
 
 ## 5. Dipendenze e API esterne necessarie
 
@@ -116,4 +119,4 @@ compilazione e l'autotest in MetaTrader (vedi `03_AVVIO_E_COLLAUDO.md`).
 | Breaking news | feed professionali a pagamento; RSS gratuiti solo come titoli | da scegliere |
 | COT | CFTC (gratis, settimanale, ritardato) | solo contesto |
 | COMEX futures, flussi ETF, opzioni/skew | provider a pagamento | opzionali |
-| AI | API Anthropic / Google (chiavi a pagamento) | budget giornaliero nel Cost Manager |
+| AI | API Anthropic (implementata: Claude Opus 5.5 principale, Sonnet 5.5 secondo parere, Haiku 5.5 controllo rapido); Google non implementato | budget giornaliero e mensile nel Cost Manager |

@@ -4,9 +4,10 @@ L'utente scrive in italiano, dal telefono. Vuole risposte dirette e pratiche, se
 Due filoni: **calcio** (`football/`) e, dal 05/12/2026, **AI Trading Station XAUUSD**: progetto NUOVO e separato
 in `ai_trading_station/` (branch `claude/festive-feynman-c6j94e`), basato SOLO sui prompt dell'utente. L'utente non
 vuole riferimenti ai vecchi lavori trading del repository (`python/`, `mql5/`, `reports/`): non citarli né usarli.
-Leggere `ai_trading_station/README.md` e `docs/01..03`. Fatti: M1 protocollo, M2 Risk Manager (solo XAUUSD), M3
-qualità dati (Python + MT5 con vettori condivisi), M4 correlazioni intermarket e comandi dashboard firmati (Python).
-Prossimo: Executor + Position Guardian + Reconciler.
+Leggere `ai_trading_station/README.md` e `docs/04_RAPPORTO_FINALE.md`. Al 05/12/2026 tutti i moduli M1-M12 sono
+scritti (298 test Python ok, dashboard ok); MQL5 mai compilato (va fatto sul VPS dell'utente); nessuna strategia
+supera i criteri (migliore FAILED_BREAKOUT H1). Prossimo: risultati dell'autotest MT5 dall'utente, laboratorio sui
+dati del broker, demo.
 Branch di lavoro: `claude/gifted-cannon-3ud35m` (commit e push lì, niente PR se non chiesta). Piano completo:
 `football/PIANO_MACCHINA.md` (punti 0-14): seguilo, piccoli passi, aggiornamento in chat dopo ogni passo.
 

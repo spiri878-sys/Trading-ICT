@@ -17,18 +17,24 @@ superati · ✅ superato anche in MT5/demo · ❌ fallito.
 | Correlazioni intermarket | stabilità, cambio di correlazione, anticipo (falsi allarmi ≤ 3%), divergenza, nessun look-ahead, feed esclusi | `test_xai_intermarket.py` (serie sintetiche) | 🟦 |
 | Intermarket non autorizza trade | `authorizes_trade` sempre falso | `test_xai_intermarket.py` | 🟦 |
 | Dashboard non aggira l'Executor | ordini inesistenti, LIVE non comandabile, firma, scadenza, replay, tetto lotto, limiti solo più stretti | `test_xai_commands.py` | 🟦 |
-| Intermarket su dati reali | correlazioni con timestamp e fonte su dati del broker | M4 + dati | ⬜ |
-| VPS / riavvio | riavvio con posizione aperta: zero ordini doppi, stop ricostruiti | M5 Reconciler | ⬜ |
-| Modifiche manuali / altri EA | stop spostato a mano, chiusura manuale, altro magic | M5 | ⬜ |
-| Execution intelligence | slippage, latenza, rifiuti per fascia oraria | M5 + demo | ⬜ |
-| Strategie | backtest individuali e combinati, walk-forward, Monte Carlo, ablation | Lab | ⬜ |
-| A/B/C intermarket e news | confronto fuori campione | Lab | ⬜ |
-| News live, false notizie | fonti/orari verificabili; injection marcata e senza effetto | M6 | ⬜ |
-| FOMC/NFP/CPI | scenari su archivio point-in-time | M6 | ⬜ |
-| AI | timeout, 429, JSON errato, dissenso → WAIT | M7 | ⬜ |
-| Dashboard e robot | stato reale, heartbeat, riconnessione, messaggi persi | M8 | ⬜ |
-| Frequenza | opportunità/trade per giorno e giorni senza trade con causa | Lab + demo | ⬜ |
-| Replay decisioni | grafico con decisioni e motivi | M8 | ⬜ |
+| Intermarket su dati reali | correlazioni oro/driver su 2,4 anni H1 e 26 anni D1 (Yahoo/FRED, con provenienza); live solo simboli del broker | `datafeed.py`, `RISULTATI_LAB.md` | 🟦 |
+| VPS / riavvio | riavvio con posizione aperta: nessun ordine doppio, stop ricostruito dal commento, diario intenti | `test_xai_executor.py` + vettori `reconcile_cases.csv` | 🟨 |
+| Modifiche manuali / altri EA | stop allargato a mano (ripristino), chiusura manuale, altro magic non toccato | `test_xai_executor.py` | 🟨 |
+| Position Guardian | BE +1R, parziale +1,5R, trailing +2R, mai stop allargato, time stop, invalidazione, notizie, freeze/stop level | `guardian_cases.csv` | 🟨 |
+| Execution intelligence | classi retcode, ritentativi solo sicuri, R:R dopo l'esecuzione, statistiche per sessione, blocco anomalie | `test_xai_executor.py` | 🟨 (dati reali solo in demo) |
+| Analisi tecnica | regime con isteresi, BOS/CHOCH, FVG, OB/breaker, sweep, livelli UTC, 7 TF; **nessun look-ahead** | `test_xai_ta.py` | 🟦 |
+| Strategie | 18 famiglie con ingresso/stop/target/invalidazione; nessun look-ahead per ogni famiglia; fusione segnali correlati | `test_xai_strategies.py` | 🟦 |
+| Laboratorio | modello di esecuzione pessimista verificato a mano (TP, SL, entrambi nella barra, gap, costi, BE, limiti) | `test_xai_lab.py` | 🟦 |
+| Strategie su dati reali | walk-forward, Monte Carlo, caso, perturbazione, ablation A/B/C | `research/RISULTATI_LAB.md` | 🟦 eseguito: **0 strategie promosse** |
+| A/B/C intermarket | confronto fuori campione | `RISULTATI_LAB.md` | 🟦 eseguito: l'intermarket NON migliora (C17: resta fuori dalle decisioni) |
+| News, false notizie | fasi (vettori condivisi), filtro calendario MT5, conferma multi-fonte, injection marcata e messa in quarantena | `test_xai_news.py`, `news_phase_cases.csv` | 🟦 + 🟨 |
+| FOMC/NFP/CPI | sorpresa, componenti, revisioni, conferma dalla reazione, nessuna probabilità inventata | `test_xai_news.py` | 🟦 (manca archivio storico point-in-time per backtest) |
+| AI | timeout, errore, rifiuto, JSON errato, budget, dissenso → WAIT, secondo parere, politica C8 | `test_xai_ai.py` | 🟦 (chiamata reale mai fatta: serve la chiave sul VPS) |
+| Brain | dati → decisione firmata valida per l'Executor, commento ≤ 31, kill switch, posizione aperta, news, AI | `test_xai_brain.py` | 🟦 |
+| Dashboard e robot | stato reale, token, solo 127.0.0.1, comandi firmati nel browser identici a Python, path traversal | `test_xai_service.py`, `sign.test.ts`, prova nel browser | 🟦 |
+| Frequenza | trade/settimana misurati nel laboratorio; in demo dal registro decisioni | `RISULTATI_LAB.md`, `decisions.jsonl` | 🟦 / ⬜ demo |
+| Compilazione MT5 + autotest | 0 errori, `XAI_SelfTest` 0 FAIL | sul tuo VPS | ⬜ |
+| Demo ≥ 8 settimane | criteri sotto | sul tuo VPS | ⬜ |
 
 ## Criteri di promozione (fissati prima dei test)
 

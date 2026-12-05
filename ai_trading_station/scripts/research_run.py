@@ -2,7 +2,9 @@
 
 Data: COMEX gold futures (GC=F, Yahoo) as a proxy of XAUUSD (declared), DXY as intermarket driver.
 H1: ~2.4 years (Yahoo intraday limit). D1: since 2000 (robustness on a different timeframe).
-Usage: python scripts/research_run.py
+Usage: python scripts/research_run.py                 (cached Yahoo/FRED data, see datafeed.cache_all)
+       python scripts/research_run.py --mt5 XAUUSD     (on the VPS: years of the broker's own XAUUSD H1/M15 bars;
+                                                        DXY driver if the broker offers a symbol, e.g. --dxy USDX)
 """
 import json
 import sys
@@ -23,12 +25,25 @@ def fmt(x, nd=2):
     return "-" if x is None or (isinstance(x, float) and np.isnan(x)) else (f"{x:.{nd}f}" if isinstance(x, float) else str(x))
 
 
+MT5 = {}
+
+
+def load(tf):
+    if MT5:
+        g = D.mt5_bars(MT5["symbol"], {"1h": "H1", "15m": "M15", "1d": "D1"}[tf], MT5["bars"])
+        g = g.rename(columns={"tick_volume": "volume"})
+        dx = None
+        if MT5.get("dxy"):
+            dx = D.mt5_bars(MT5["dxy"], {"1h": "H1", "15m": "M15", "1d": "D1"}[tf], MT5["bars"])["close"]
+        return g, dx
+    return D.load("GOLD_FUT", tf), D.load("DXY", tf)["close"]
+
+
 def study(tf: str, max_hold: int):
-    g = D.load("GOLD_FUT", tf)
-    dx = D.load("DXY", tf)["close"]
-    f = SE.F(g, dx)
-    bias = L.htf_bias(g) if tf == "1h" else None
-    im = L.intermarket_ctx(f)
+    g, dx = load(tf)
+    f = SE.F(g, dx) if dx is not None else SE.F(g)
+    bias = L.htf_bias(g) if tf in ("1h", "15m") else None
+    im = L.intermarket_ctx(f) if dx is not None else None
     bt = L.BTConfig(max_hold=max_hold)
     fams = [k for k in SE.FAMILIES]
     rows = []
@@ -61,11 +76,21 @@ def study(tf: str, max_hold: int):
 
 def main():
     t0 = time.time()
-    res = [study("1h", 48), study("1d", 20)]
+    a = sys.argv[1:]
+    if "--mt5" in a:
+        import MetaTrader5 as mt5  # noqa: PLC0415
+        mt5.initialize()
+        MT5.update(symbol=a[a.index("--mt5") + 1], bars=int(a[a.index("--bars") + 1]) if "--bars" in a else 60000,
+                   dxy=a[a.index("--dxy") + 1] if "--dxy" in a else None)
+        res = [study("15m", 64), study("1h", 48)]
+    else:
+        res = [study("1h", 48), study("1d", 20)]
     (OUT / "risultati_lab.json").write_text(json.dumps(res, indent=1, default=str))
     L_ = ["# Risultati del laboratorio di ricerca (dati reali)", "",
-          f"Generato da `scripts/research_run.py` in {time.time() - t0:.0f} s. Dati: futures oro COMEX (GC=F, Yahoo) "
-          "come **proxy** di XAUUSD (base e orari diversi dallo spot del broker); DXY come driver intermarket. "
+          f"Generato da `scripts/research_run.py` in {time.time() - t0:.0f} s. Dati: "
+          + (f"barre del broker MT5 ({MT5['symbol']}), driver {MT5.get('dxy') or 'nessuno'}. " if MT5 else
+             "futures oro COMEX (GC=F, Yahoo) come **proxy** di XAUUSD (base e orari diversi dallo spot del broker); "
+             "DXY come driver intermarket. ") +
           "Costi: spread 0,30 $ + slittamento 0,10 $ per lato. Ingresso all'apertura della barra dopo il segnale; "
           "se stop e target sono toccati nella stessa barra vince lo stop. Solo risultati **fuori campione** "
           "(walk-forward ancorato, 4 finestre, R:R scelto solo sul passato).", "",

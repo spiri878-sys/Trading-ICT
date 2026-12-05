@@ -50,6 +50,7 @@ class BrainConfig:
     heartbeat_max_s: int = 30
     news_block_stabilizing: bool = False
     drivers: dict = field(default_factory=dict)              # system name -> broker symbol (H1 closes)
+    intermarket_in_score: bool = False   # C17: off until the lab shows it improves out of sample (it did not)
 
     @staticmethod
     def load(path: Path) -> "BrainConfig":
@@ -231,7 +232,8 @@ class Brain:
             return self._finish(st, now)
         f = SE.F(df)
         i = f.n - 1
-        p = SE.evaluate(f, i, enabled, SE.EngineConfig(min_score=self.cfg.min_score), S.bias, im_ctx)
+        p = SE.evaluate(f, i, enabled, SE.EngineConfig(min_score=self.cfg.min_score), S.bias,
+                        im_ctx if self.cfg.intermarket_in_score else "")
         rec = {"utc": now, "bar": str(bar_t), "action": p.action, "reasons": p.reasons,
                "candidates": [{"family": c.family, "dir": c.direction, "score": c.score} for c in p.candidates]}
         if p.action == "WAIT":
