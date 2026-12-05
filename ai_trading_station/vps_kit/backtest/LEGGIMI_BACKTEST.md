@@ -30,3 +30,12 @@ pulsante Algo Trading verde. Su conto reale NON parte (InpAllowRealAccount=false
 ## Impostazioni (scheda Input)
 InpLot 0,01 | InpUseH1 / InpUseM15 accendi-spegni i pacchetti | InpMaxPosPerPackage 2 | InpMaxSpreadUSD 0,60 |
 InpMaxDailyLossPct 3 | InpServerMinusNY 7 (Vantage) | InpLogTrades true
+InpH1UscitaLunga (falso di serie): se VERO, il pacchetto H1 punta a 4 volte il rischio e chiude dopo 72 barre H1
+invece di 8 ore. Nella ricerca (research/H1_RAPTOR_IDEE.md) rende di piu' in tutti i periodi, ma con discese piu'
+profonde: va confermato qui.
+
+## 4. Prova "uscita lunga" (05/12)
+Fai DUE backtest uguali (solo pacchetto H1: InpUseM15 = falso, dal 2020.01.01 a oggi):
+1. InpH1UscitaLunga = falso   2. InpH1UscitaLunga = vero
+Mandami le due schede "Backtest" (foto o report salvato) e i due file XAI_strategie_ingressi.csv (rinomina il primo
+prima di fare il secondo, altrimenti si sommano).

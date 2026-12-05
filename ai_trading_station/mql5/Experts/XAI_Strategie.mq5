@@ -27,6 +27,7 @@ input int    InpMaxPosPerPackage = 2;      // Massimo posizioni aperte per pacch
 input double InpMaxSpreadUSD     = 0.60;   // Non entra se lo spread supera questo valore (in $ di prezzo)
 input double InpMaxDailyLossPct  = 3.0;    // Stop nuovi ingressi se l'equity del giorno scende di questa %
 input bool   InpAllowRealAccount = false;  // false = funziona SOLO su conto demo
+input bool   InpH1UscitaLunga    = false;  // H1: obiettivo 4R e chiusura dopo 72 barre H1 (prova del 05/12, da confermare nel Tester)
 input group "Orologio del server"
 input int    InpServerMinusNY    = 7;      // ore server - ore New York (Vantage: 7)
 input group "Varie"
@@ -494,6 +495,15 @@ void TimeExits()
       long mg = PositionGetInteger(POSITION_MAGIC);
       if(mg != InpMagic + 1 && mg != InpMagic + 2) continue;
       datetime op = (datetime)PositionGetInteger(POSITION_TIME);
+      if(mg == InpMagic + 1 && InpH1UscitaLunga)             // long exit: 72 H1 bars, as in the research
+        {
+         if(iBarShift(_Symbol, PERIOD_H1, op, false) >= 72)
+           {
+            g_trade.SetExpertMagicNumber(mg);
+            g_trade.PositionClose(tk);
+           }
+         continue;
+        }
       if(TimeCurrent() >= op + 8 * 3600)                     // both packages close after 8 hours
         {
          g_trade.SetExpertMagicNumber(mg);
@@ -556,7 +566,7 @@ void Evaluate(ENUM_TIMEFRAMES tf)
       if(!SymbolInfoTick(_Symbol, tick)) return;
       if(tick.ask - tick.bid > InpMaxSpreadUSD) return;
       double e = (d == 1) ? tick.ask : tick.bid;
-      double sl = NormalizeDouble(e - d * sd, _Digits), tp = NormalizeDouble(e + d * mb.tp * sd, _Digits);
+      double sl = NormalizeDouble(e - d * sd, _Digits), tp = NormalizeDouble(e + d * ((!m15 && InpH1UscitaLunga) ? 4.0 : mb.tp) * sd, _Digits);
       string cm = StringFormat("XAI|%s|%s", m15 ? "M15" : "H1", RuleName(mb.rule));
       g_trade.SetExpertMagicNumber(magic);
       bool ok = (d == 1) ? g_trade.Buy(LotOk(), _Symbol, 0, sl, tp, cm) : g_trade.Sell(LotOk(), _Symbol, 0, sl, tp, cm);
@@ -593,7 +603,7 @@ int OnInit()
    SetM(PK_M15[10], R_PWH_BREAK, F_KZ, 1.0);
    SetM(PK_M15[11], R_SILVER_BULLET, F_KZ_D1, 3.0);
    g_trade.SetDeviationInPoints(30);
-   Print("XAI_Strategie pronto: lotto ", DoubleToString(LotOk(), 2), " H1=", InpUseH1, " M15=", InpUseM15);
+   Print("XAI_Strategie pronto: lotto ", DoubleToString(LotOk(), 2), " H1=", InpUseH1, " M15=", InpUseM15, " uscita lunga H1=", InpH1UscitaLunga);
    return INIT_SUCCEEDED;
   }
 
