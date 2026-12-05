@@ -29,6 +29,7 @@ def fmt(x, nd=2):
 MT5 = {}
 CSV = {}
 SUF = [""]
+COSTS = [None]
 
 
 def load(tf):
@@ -36,7 +37,12 @@ def load(tf):
         import pandas as pd  # noqa: PLC0415
         name = {"1h": "H1", "15m": "M15", "1d": "D1"}[tf]
         g = pd.read_csv(Path(CSV["dir"]) / f"{CSV['symbol']}_{name}.csv.gz")
-        g.index = CSV["clock"].to_utc(g["time_server"].to_numpy())      # UTC from the broker's own server time
+        if CSV["clock"] is None:                                         # file already in UTC (column utc)
+            g.index = pd.to_datetime(g["utc"], utc=True)
+        else:                                                            # UTC from the broker's own server time
+            g.index = CSV["clock"].to_utc(g["time_server"].to_numpy())
+        if CSV.get("since"):
+            g = g[g.index >= pd.Timestamp(CSV["since"], tz="UTC")]
         g.index.name = "utc"
         g = g.rename(columns={"tick_volume": "volume"})[["open", "high", "low", "close", "volume", "spread"]]
         return g, None
@@ -55,7 +61,7 @@ def study(tf: str, max_hold: int):
     f = SE.F(g, dx) if dx is not None else SE.F(g)
     bias = L.htf_bias(g) if tf in ("1h", "15m") else None
     im = L.intermarket_ctx(f) if dx is not None else None
-    bt = L.BTConfig(max_hold=max_hold)
+    bt = L.BTConfig(max_hold=max_hold, costs=COSTS[0] or L.Costs())
     fams = [k for k in SE.FAMILIES]
     rows = []
     for fam in fams:
@@ -91,9 +97,13 @@ def main():
     if "--csv" in a:                                  # broker history exported by vps_kit (ESPORTA_DATI.bat)
         from xai.servertime import ServerClock  # noqa: PLC0415
         CSV.update(dir=a[a.index("--csv") + 1], symbol=a[a.index("--symbol") + 1] if "--symbol" in a else "XAUUSD",
-                   clock=ServerClock(a[a.index("--server-time") + 1] if "--server-time" in a else "NY_CLOSE"))
-        SUF[0] = "_BROKER"
-        res = [study("15m", 64), study("1h", 48)]
+                   clock=ServerClock(a[a.index("--server-time") + 1]) if "--server-time" in a else None,
+                   since=a[a.index("--since") + 1] if "--since" in a else None)
+        SUF[0] = "_" + (a[a.index("--tag") + 1] if "--tag" in a else "BROKER")
+        if "--costs" in a and a[a.index("--costs") + 1] == "vantage":      # spread 0.09 $ measured on Vantage M1
+            COSTS[0] = L.Costs(spread=0.12, slippage=0.05, commission=0.07)
+        tfs = a[a.index("--tf") + 1].split(",") if "--tf" in a else ["15m", "1h"]
+        res = [study(tf, {"15m": 64, "1h": 48}[tf]) for tf in tfs]
     elif "--mt5" in a:
         from xai.servertime import ServerClock  # noqa: PLC0415
         MT5.update(symbol=a[a.index("--mt5") + 1], bars=int(a[a.index("--bars") + 1]) if "--bars" in a else 60000,
@@ -107,11 +117,12 @@ def main():
     L_ = ["# Risultati del laboratorio di ricerca (dati reali)", "",
           f"Generato da `scripts/research_run.py` in {time.time() - t0:.0f} s. Dati: "
           + (f"storico del broker esportato da MT5 ({CSV['symbol']}, cartella {CSV['dir']}), regola oraria "
-             f"{CSV['clock'].rule}, nessun driver intermarket. " if CSV else
+             f"{CSV['clock'].rule if CSV['clock'] else 'colonna utc'}, nessun driver intermarket. " if CSV else
              f"barre del broker MT5 ({MT5['symbol']}), driver {MT5.get('dxy') or 'nessuno'}. " if MT5 else
              "futures oro COMEX (GC=F, Yahoo) come **proxy** di XAUUSD (base e orari diversi dallo spot del broker); "
              "DXY come driver intermarket. ") +
-          "Costi: spread 0,30 $ + slittamento 0,10 $ per lato. Ingresso all'apertura della barra dopo il segnale; "
+          (f"Costi: spread {COSTS[0].spread} $ + slittamento {COSTS[0].slippage} $ per lato + commissione "
+           f"{COSTS[0].commission} $ a operazione. " if COSTS[0] else "Costi: spread 0,30 $ + slittamento 0,10 $ per lato. ") + "Ingresso all'apertura della barra dopo il segnale; "
           "se stop e target sono toccati nella stessa barra vince lo stop. Solo risultati **fuori campione** "
           "(walk-forward ancorato, 4 finestre, R:R scelto solo sul passato).", "",
           "Criteri per passare in DEMO (docs/02): >=200 trade OOS, aspettativa >0,10R, PF >1,25, >=70% anni "
