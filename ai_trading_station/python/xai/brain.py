@@ -24,6 +24,7 @@ import pandas as pd
 from . import mtf, news, protocol, quality, strategies as SE
 from . import intermarket as IM
 from . import ai as AI
+from . import servertime as ST
 from . import analogs as AN, context as CX, history as HI, live as LV, memory as MEM, sessions as SS
 
 TF_SEC = {"M1": 60, "M5": 300, "M15": 900, "M30": 1800, "H1": 3600, "H4": 14400, "D1": 86400}
@@ -42,6 +43,7 @@ class StrategyEntry:
 class BrainConfig:
     symbol: str = "XAUUSD"
     digits: int = 2
+    server_time: str = "NY_CLOSE"    # MT5 server clock rule (servertime.py): VERIFY on the VPS (scripts/vps_check.py)
     setup_tf: str = "M15"
     strategies: list = field(default_factory=list)          # [StrategyEntry]
     min_score: float = 60.0
@@ -79,47 +81,69 @@ class Source:
 
 
 class MT5Source(Source):
-    """Live source through the official MetaTrader5 package (Windows). Times from MT5 are server times: they are
-    converted to UTC with the offset measured from the last tick (server) vs the PC clock (UTC)."""
+    """Live source through the official MetaTrader5 package (Windows). MT5 times are the SERVER wall clock: they are
+    converted to UTC with the server rule (servertime.ServerClock, the same used by the laboratory and the memory).
+    The rule is checked against the live tick at every quote(): a mismatch raises -> ERROR state, no new entries."""
 
-    def __init__(self, symbol: str):
+    def __init__(self, symbol: str, server_time: str = "NY_CLOSE", path: str | None = None):
         import MetaTrader5 as mt5                     # noqa: PLC0415 - Windows only
-        if not mt5.initialize():
-            raise RuntimeError(f"MT5 initialize failed: {mt5.last_error()}")
-        self.mt5, self.symbol = mt5, symbol
+        ok = mt5.initialize(path) if path else mt5.initialize()
+        if not ok:
+            raise RuntimeError(f"MT5 initialize fallito: {mt5.last_error()}")
+        if not mt5.symbol_select(symbol, True):
+            err = mt5.last_error()
+            mt5.shutdown()
+            raise RuntimeError(f"MT5: simbolo {symbol} non disponibile: {err}")
+        self.mt5, self.symbol, self.clock = mt5, symbol, ST.ServerClock(server_time)
         self._last_bid, self._last_change = None, 0
+        self.last_clock_check = {"status": "NOT_RUN"}
 
-    def _offset(self) -> int:
-        t = self.mt5.symbol_info_tick(self.symbol)
-        return int(round((t.time - time.time()) / 1800.0)) * 1800 if t else 0    # half-hour granularity
+    def close(self):
+        self.mt5.shutdown()
+
+    def _df(self, r) -> pd.DataFrame:
+        df = pd.DataFrame(r)
+        df.index = self.clock.to_utc(df["time"].to_numpy())
+        return df
 
     def bars(self, tf, n):
         r = self.mt5.copy_rates_from_pos(self.symbol, getattr(self.mt5, f"TIMEFRAME_{tf}"), 1, n)
         if r is None or len(r) == 0:
-            raise RuntimeError(f"no bars {tf}: {self.mt5.last_error()}")
-        df = pd.DataFrame(r)
-        df.index = pd.to_datetime(df["time"] - self._offset(), unit="s", utc=True)
-        return df[["open", "high", "low", "close", "tick_volume"]].rename(columns={"tick_volume": "volume"})
+            raise RuntimeError(f"nessuna barra {tf}: {self.mt5.last_error()}")
+        df = self._df(r)
+        out = df[["open", "high", "low", "close", "tick_volume"]].rename(columns={"tick_volume": "volume"})
+        if "spread" in df:
+            out["spread_pts"] = df["spread"].to_numpy()
+        return out
 
     def quote(self):
         t = self.mt5.symbol_info_tick(self.symbol)
         i = self.mt5.symbol_info(self.symbol)
-        now = int(time.time())
+        if t is None or i is None:
+            raise RuntimeError(f"nessuna quotazione: {self.mt5.last_error()}")
+        now = time.time()
+        chk = ST.live_check(self.clock, int(t.time), now)
+        self.last_clock_check = chk
+        if chk["status"] == "MISMATCH":
+            raise RuntimeError(f"SERVER_CLOCK_MISMATCH regola {self.clock.rule}: atteso {chk['expected_s']} s, "
+                               f"misurato {chk['measured_s']} s")
         if t.bid != self._last_bid:
-            self._last_bid, self._last_change = t.bid, now
-        return {"bid": t.bid, "ask": t.ask, "time": int(t.time) - self._offset(), "last_change": self._last_change,
-                "point": i.point, "spread_median": i.spread, "market_open": i.trade_mode != 0}
+            self._last_bid, self._last_change = t.bid, int(now)
+        utc_t = int(self.clock.to_utc([int(t.time)])[0].timestamp())
+        return {"bid": t.bid, "ask": t.ask, "time": utc_t, "last_change": self._last_change,
+                "point": i.point, "spread_median": i.spread, "market_open": i.trade_mode != 0,
+                "spread_pts": round((t.ask - t.bid) / i.point) if i.point else None,
+                "tick_volume_real": getattr(t, "volume_real", 0.0), "clock": chk}
 
     def ticks(self, seconds=900):
-        """Ticks of the last `seconds` (bid/ask, UTC index). copy_ticks_from with COPY_TICKS_ALL."""
-        import datetime as _dt                      # noqa: PLC0415
-        off = self._offset()
-        start = _dt.datetime.fromtimestamp(time.time() + off - seconds, tz=_dt.timezone.utc)
+        """Ticks of the last `seconds` (bid/ask, UTC index), COPY_TICKS_ALL. MT5 takes the start as server time."""
+        start = self.clock.server_secs(pd.Timestamp(time.time() - seconds, unit="s", tz="UTC"))
         r = self.mt5.copy_ticks_from(self.symbol, start, 100000, self.mt5.COPY_TICKS_ALL)
         if r is None or len(r) == 0:
             return None
         df = pd.DataFrame(r)
-        df.index = pd.to_datetime(df["time_msc"] - off * 1000, unit="ms", utc=True)
+        ms = df["time_msc"].to_numpy("int64")
+        df.index = self.clock.to_utc(ms // 1000) + pd.to_timedelta(ms % 1000, unit="ms")
         return df[["bid", "ask"]]
 
     def forming(self, tf):
@@ -128,15 +152,25 @@ class MT5Source(Source):
         if r is None or len(r) == 0:
             return None
         b = r[0]
-        return {"time": int(b["time"]) - self._offset(), "open": float(b["open"]), "high": float(b["high"]),
-                "low": float(b["low"]), "close": float(b["close"]), "tick_volume": int(b["tick_volume"])}
+        return {"time": int(self.clock.to_utc([int(b["time"])])[0].timestamp()), "open": float(b["open"]),
+                "high": float(b["high"]), "low": float(b["low"]), "close": float(b["close"]),
+                "tick_volume": int(b["tick_volume"])}
 
     def driver(self, symbol, n):
         r = self.mt5.copy_rates_from_pos(symbol, self.mt5.TIMEFRAME_H1, 1, n)
         if r is None or len(r) == 0:
             return None
-        df = pd.DataFrame(r)
-        return pd.Series(df["close"].values, index=pd.to_datetime(df["time"] - self._offset(), unit="s", utc=True))
+        df = self._df(r)
+        return pd.Series(df["close"].to_numpy(), index=df.index)
+
+
+def _driver_on(df: pd.DataFrame, drv: pd.Series | None) -> pd.Series | None:
+    """Driver closes as known at each setup bar's CLOSE (causal), indexed like df (bar open times)."""
+    if drv is None or len(df) < 2:
+        return None
+    step = pd.Series(df.index).diff().median()
+    v = drv.sort_index().reindex(df.index + step, method="ffill")
+    return pd.Series(v.to_numpy(), index=df.index)
 
 
 def _analogs_negative(an: dict | None) -> bool:
@@ -224,6 +258,7 @@ class Brain:
                                 "rsi": None if np.isnan(r.rsi) else round(r.rsi, 1), "event": r.last_event}
                             for k, r in S.readings.items() if r.ok}}
         im_ctx = ""
+        self._drv = None
         if self.cfg.drivers:
             ds = {}
             for name, sym in self.cfg.drivers.items():
@@ -235,6 +270,10 @@ class Brain:
                 r = IM.analyse(g, ds, {k: IM.FeedMeta("MT5 broker", max_age_sec=7200) for k in ds},
                                g.index[-1])
                 im_ctx = r["context"]
+                # A4: the INTERMARKET family reads the first driver (DXY if configured). H1 closes are known only
+                # at bar close: index moved to the close time, so a setup bar never sees a later driver close.
+                k0 = "DXY" if "DXY" in ds else next(iter(ds))
+                self._drv = ds[k0].set_axis(ds[k0].index + pd.Timedelta(hours=1))
                 st["intermarket"] = {"context": im_ctx, "bias": r["bias"], "excluded": r["excluded"]}
         self._market(frames, now, st)
         # 4. position / safety states first
@@ -270,7 +309,7 @@ class Brain:
         if not enabled:
             st.update(robot="LEARNING", reasons=["nessuna strategia ammessa su questo conto: solo osservazione"])
             return self._finish(st, now)
-        f = SE.F(df)
+        f = SE.F(df, _driver_on(df, self._drv))
         i = f.n - 1
         p = SE.evaluate(f, i, enabled, SE.EngineConfig(min_score=self.cfg.min_score), S.bias,
                         im_ctx if self.cfg.intermarket_in_score else "")
@@ -397,7 +436,7 @@ class Brain:
         c = max(p.candidates, key=lambda x: x.score)
         try:
             cur = {**HI.case_features(f, i, c.direction, S.bias), "family": c.family, "dir": c.direction,
-                   "session": SS.primary(f.t[i])}
+                   "session": SS.group(f.t[i])}
             an = AN.compare(self.mem, self.cfg.memory_source, self.cfg.symbol, self.cfg.setup_tf, cur, now)
             st["analogs"] = {**an, "subject": f"candidato scartato {c.family} punteggio {c.score:.0f}"}
         except Exception as e:                               # noqa: BLE001
@@ -409,7 +448,7 @@ class Brain:
         try:
             if self.mem is not None:
                 cur = {**HI.case_features(f, i, sig.direction, S.bias), "family": sig.family, "dir": sig.direction,
-                       "session": SS.primary(f.t[i])}
+                       "session": SS.group(f.t[i])}
                 an = AN.compare(self.mem, self.cfg.memory_source, self.cfg.symbol, self.cfg.setup_tf, cur, now)
                 st["proposal"]["analogs"] = an
                 st["analogs"] = {**an, "subject": f"proposta {sig.family}"}

@@ -27,7 +27,7 @@ def main(cfg_path: str):
         cost = AI.CostManager(c["ai"].get("daily_budget_usd", 2.0), c["ai"].get("monthly_budget_usd", 30.0),
                               files / "ai_costs.json")
         adapter = AI.AIAdapter({"anthropic": AI.AnthropicProvider()}, cost, log_path=files / "ai_log.jsonl")
-    brain = B.Brain(bc, B.MT5Source(bc.symbol), files, adapter)
+    brain = B.Brain(bc, B.MT5Source(bc.symbol, bc.server_time), files, adapter)
     token = os.environ.get("XAI_TOKEN", "")
     dist = ROOT / "dashboard" / "dist"
     service.serve(files, token, c.get("port", 8765), dist if dist.exists() else None)

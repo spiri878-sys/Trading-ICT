@@ -1,6 +1,6 @@
 # Risultati del laboratorio di ricerca (dati reali)
 
-Generato da `scripts/research_run.py` in 47 s. Dati: futures oro COMEX (GC=F, Yahoo) come **proxy** di XAUUSD (base e orari diversi dallo spot del broker); DXY come driver intermarket. Costi: spread 0,30 $ + slittamento 0,10 $ per lato. Ingresso all'apertura della barra dopo il segnale; se stop e target sono toccati nella stessa barra vince lo stop. Solo risultati **fuori campione** (walk-forward ancorato, 4 finestre, R:R scelto solo sul passato).
+Generato da `scripts/research_run.py` in 48 s. Dati: futures oro COMEX (GC=F, Yahoo) come **proxy** di XAUUSD (base e orari diversi dallo spot del broker); DXY come driver intermarket. Costi: spread 0,30 $ + slittamento 0,10 $ per lato. Ingresso all'apertura della barra dopo il segnale; se stop e target sono toccati nella stessa barra vince lo stop. Solo risultati **fuori campione** (walk-forward ancorato, 4 finestre, R:R scelto solo sul passato).
 
 Criteri per passare in DEMO (docs/02): >=200 trade OOS, aspettativa >0,10R, PF >1,25, >=70% anni positivi, batte il caso p<0,05, Monte Carlo p5 >0, >=70% varianti di parametri positive.
 
@@ -12,10 +12,10 @@ Attenzione ai test multipli: 18 famiglie x 2 timeframe = 36 prove; con p<0,05 ci
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | FAILED_BREAKOUT | 153 | 0.10 | 98 | 41 | 0.35 | 1.58 | 12.3 | 1.00 | 0.03 | 5.5 | 1.00 | NO | n_oos |
 | RANGE | 30 | -0.29 | 15 | 40 | 0.25 | 1.38 | 4.3 | 1.00 | 0.24 | -7.4 | 1.00 | NO | n_oos, p_random, mc_p5 |
+| SESSION | 315 | 0.12 | 184 | 33 | 0.21 | 1.31 | 15.7 | 1.00 | 0.04 | -3.3 | 1.00 | NO | n_oos, mc_p5 |
 | FVG | 36 | 0.04 | 20 | 40 | 0.21 | 1.35 | 6.1 | 0.50 | 0.32 | -7.2 | 1.00 | NO | n_oos, years_positive, p_random, mc_p5 |
 | VOL_EXPANSION | 89 | 0.09 | 57 | 37 | 0.20 | 1.33 | 7.5 | 1.00 | 0.20 | -8.8 | 1.00 | NO | n_oos, p_random, mc_p5 |
 | BREAKOUT_RETEST | 225 | 0.14 | 143 | 39 | 0.17 | 1.28 | 14.0 | 1.00 | 0.09 | -7.4 | 1.00 | NO | n_oos, p_random, mc_p5 |
-| SESSION | 323 | 0.07 | 191 | 32 | 0.16 | 1.23 | 26.5 | 1.00 | 0.10 | -9.7 | 1.00 | NO | n_oos, pf, p_random, mc_p5 |
 | TREND_CONTINUATION | 137 | 0.08 | 79 | 47 | 0.15 | 1.30 | 10.2 | 0.50 | 0.15 | -6.3 | 1.00 | NO | n_oos, years_positive, p_random, mc_p5 |
 | TREND_PULLBACK | 244 | 0.04 | 140 | 34 | 0.13 | 1.21 | 20.3 | 1.00 | 0.20 | -15.0 | 1.00 | NO | n_oos, pf, p_random, mc_p5 |
 | REVERSAL | 90 | 0.06 | 53 | 45 | 0.03 | 1.07 | 5.4 | 0.50 | 0.47 | -10.9 | 1.00 | NO | n_oos, expectancy_r, pf, years_positive, p_random, mc_p5 |
@@ -23,7 +23,7 @@ Attenzione ai test multipli: 18 famiglie x 2 timeframe = 36 prove; con p<0,05 ci
 | SWEEP_RECLAIM | 625 | -0.07 | 332 | 27 | -0.06 | 0.92 | 39.9 | 0.50 | 0.66 | -70.1 | 0.44 | NO | expectancy_r, pf, years_positive, p_random, mc_p5, perturb_share |
 | MOMENTUM | 95 | -0.05 | 57 | 33 | -0.09 | 0.86 | 11.1 | 0.00 | 0.71 | -21.9 | 0.00 | NO | n_oos, expectancy_r, pf, years_positive, p_random, mc_p5, perturb_share |
 | INTERMARKET | 32 | -0.15 | 11 | 36 | -0.11 | 0.83 | 4.2 | 0.00 | 0.47 | -6.3 | 0.25 | NO | n_oos, expectancy_r, pf, years_positive, p_random, mc_p5, perturb_share |
-| VWAP | 199 | -0.26 | 120 | 21 | -0.30 | 0.64 | 46.6 | 0.50 | 0.99 | -64.0 | 0.00 | NO | n_oos, expectancy_r, pf, years_positive, p_random, mc_p5, perturb_share |
+| VWAP | 210 | -0.25 | 126 | 21 | -0.29 | 0.65 | 49.1 | 0.50 | 0.96 | -65.2 | 0.00 | NO | n_oos, expectancy_r, pf, years_positive, p_random, mc_p5, perturb_share |
 | MEAN_REVERSION | 7 | 0.66 | 0 | - | - | - | - | - | - | - | 0.00 | NO | n_oos, expectancy_r, pf, years_positive, p_random, mc_p5, perturb_share |
 | ORDER_BLOCK | 18 | 0.26 | 0 | - | - | - | - | - | - | - | 0.00 | NO | n_oos, expectancy_r, pf, years_positive, p_random, mc_p5, perturb_share |
 | BREAKER | 12 | -0.28 | 0 | - | - | - | - | - | - | - | 0.00 | NO | n_oos, expectancy_r, pf, years_positive, p_random, mc_p5, perturb_share |
@@ -33,9 +33,9 @@ Ablation sul portafoglio di tutte le famiglie (parte fuori campione, R:R 2):
 
 | Variante | Trade | Aspett. R | PF | Max DD R | Trade/settimana |
 |---|---|---|---|---|---|
-| A_tecnica | 427 | 0.12 | 1.21 | 25.6 | 5.80 |
-| B_tecnica+regime+HTF | 442 | 0.12 | 1.20 | 27.2 | 6.01 |
-| C_B+intermarket | 453 | 0.10 | 1.16 | 31.2 | 6.16 |
+| A_tecnica | 436 | 0.11 | 1.19 | 26.6 | 5.93 |
+| B_tecnica+regime+HTF | 446 | 0.12 | 1.20 | 28.0 | 6.06 |
+| C_B+intermarket | 460 | 0.10 | 1.17 | 32.2 | 6.25 |
 
 ## Timeframe 1d — 6592 barre, 2000-08-30 → 2026-12-04
 

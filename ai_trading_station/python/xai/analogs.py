@@ -24,11 +24,9 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from . import memory as M
+from . import memory as M, sessions as SS
 
-SESSION_GROUP = {"ASIA": "ASIA", "LONDON_OPEN": "LONDRA", "LONDON": "LONDRA", "LONDON_CLOSE": "LONDRA",
-                 "OVERLAP": "OVERLAP", "NY_OPEN": "NEW_YORK", "NEW_YORK": "NEW_YORK", "NY_CLOSE": "NEW_YORK",
-                 "OFF": "FUORI"}
+SESSION_GROUP = {**SS.GROUP_OF, **{g: g for g in SS.GROUPS}}     # one definition (sessions.py)
 MIN_N = 30
 
 
@@ -107,7 +105,7 @@ def _compact(c: pd.DataFrame, d: int, now: int) -> dict:
 def by_session(c: pd.DataFrame, d: int, now: int) -> dict:
     if c.empty:
         return {}
-    g = c["session"].map(SESSION_GROUP).fillna("FUORI")
+    g = c["session"].map(SESSION_GROUP).fillna("OFF")
     return {k: _compact(x, d, now) for k, x in c.groupby(g)}
 
 
@@ -138,10 +136,10 @@ def compare(con, source: str, symbol: str, tf: str, current: dict, now: int, k: 
     if allc.empty:
         out["comparable"] = {"n": 0, "reliability": "NESSUN_CASO"}
         return out
-    g = SESSION_GROUP.get(current.get("session", "OFF"), "FUORI")
+    g = SESSION_GROUP.get(current.get("session", "OFF"), "OFF")
     ctx = allc[(allc["regime"] == current["regime"]) & (allc["htf_align"] == current["htf_align"])
                & (allc["trend_align"] == current["trend_align"])
-               & (allc["session"].map(SESSION_GROUP).fillna("FUORI") == g)]
+               & (allc["session"].map(SESSION_GROUP).fillna("OFF") == g)]
     X = allc[M.FEATS].to_numpy(float)
     mu, sd = np.nanmean(X, 0), np.nanstd(X, 0)
     sd[sd == 0] = 1

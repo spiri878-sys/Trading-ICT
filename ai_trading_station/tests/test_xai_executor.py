@@ -96,9 +96,9 @@ def test_after_fill():
 def test_exec_stats_and_anomaly():
     s = E.ExecStats()
     for h in range(10):
-        s.record(14, 10009, 3, 120, 20)
+        s.record(1767967200, 10009, 3, 120, 20)  # 2026-01-09 14:00 UTC: London+NY
     assert s.anomaly() is None
-    assert s.by_session()["LONDON_NY_OVERLAP"]["median_slip_pts"] == 3
+    assert s.by_session()["OVERLAP"]["median_slip_pts"] == 3
     for _ in range(8):
-        s.record(14, 10006, 0, 0, 80)
+        s.record(1767967200, 10006, 0, 0, 80)
     assert s.anomaly().startswith("BROKER_REJECTIONS")

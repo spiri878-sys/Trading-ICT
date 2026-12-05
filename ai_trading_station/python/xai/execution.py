@@ -11,6 +11,8 @@ from collections import deque
 from dataclasses import dataclass, field
 from statistics import median
 
+from . import sessions as SS
+
 DONE_CODES = {10008, 10009}                    # PLACED, DONE
 PARTIAL_CODES = {10010}                        # DONE_PARTIAL
 TRANSIENT_CODES = {10004, 10020, 10021}        # REQUOTE, PRICE_CHANGED, PRICE_OFF
@@ -56,16 +58,10 @@ def after_fill(side: int, requested: float, filled: float, sl: float, tp: float,
     return {"slippage_pts": slip, "rr": rr, "action": action}
 
 
-def session(utc_hour: int) -> str:
-    if 0 <= utc_hour < 7:
-        return "ASIA"
-    if utc_hour < 12:
-        return "LONDON"
-    if utc_hour < 16:
-        return "LONDON_NY_OVERLAP"
-    if utc_hour < 21:
-        return "NEW_YORK"
-    return "LATE"
+def session(utc_ts) -> str:
+    """Session group of an order (epoch seconds or UTC timestamp): the single definition in sessions.py
+    (ASIA / LONDON / OVERLAP / NEW_YORK / OFF, daylight saving included)."""
+    return SS.group(utc_ts)
 
 
 @dataclass
@@ -76,8 +72,8 @@ class ExecStats:
     max_median_latency_ms: float = 1500
     events: deque = field(default_factory=lambda: deque(maxlen=500))
 
-    def record(self, utc_hour: int, retcode: int, slippage_pts: float, latency_ms: float, spread_pts: float):
-        self.events.append({"session": session(utc_hour), "kind": classify(retcode), "slip": slippage_pts,
+    def record(self, utc_ts, retcode: int, slippage_pts: float, latency_ms: float, spread_pts: float):
+        self.events.append({"session": session(utc_ts), "kind": classify(retcode), "slip": slippage_pts,
                             "lat": latency_ms, "spread": spread_pts})
 
     def by_session(self):

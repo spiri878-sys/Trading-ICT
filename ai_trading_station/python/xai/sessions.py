@@ -69,6 +69,41 @@ def flags(ts: pd.Timestamp, c: SessionConfig = SessionConfig()) -> set:
 PRIORITY = ["NY_OPEN", "LONDON_OPEN", "LONDON_CLOSE", "NY_CLOSE", "OVERLAP", "NEW_YORK", "LONDON", "ASIA"]
 
 
+# coarse groups used for statistics (memory, analogs, execution stats): one name per bar, from the flags:
+# London and New York both open -> OVERLAP; else NEW_YORK, LONDON, ASIA, OFF.
+GROUPS = ("ASIA", "LONDON", "OVERLAP", "NEW_YORK", "OFF")
+# legacy: memory rows written with the detailed primary label
+GROUP_OF = {"ASIA": "ASIA", "LONDON_OPEN": "LONDON", "LONDON": "LONDON", "LONDON_CLOSE": "LONDON",
+            "OVERLAP": "OVERLAP", "NY_OPEN": "NEW_YORK", "NEW_YORK": "NEW_YORK", "NY_CLOSE": "NEW_YORK", "OFF": "OFF"}
+
+
+def group(ts, c: SessionConfig = SessionConfig()) -> str:
+    """ASIA / LONDON / OVERLAP / NEW_YORK / OFF for a UTC timestamp (or epoch seconds)."""
+    ts = pd.Timestamp(ts, unit="s", tz="UTC") if isinstance(ts, (int, float, np.integer)) else pd.Timestamp(ts)
+    f = flags(ts, c)
+    if "LONDON" in f and "NEW_YORK" in f:
+        return "OVERLAP"
+    for g in ("NEW_YORK", "LONDON", "ASIA"):
+        if g in f:
+            return g
+    return "OFF"
+
+
+def group_index(idx: pd.DatetimeIndex, c: SessionConfig = SessionConfig()) -> np.ndarray:
+    cache, out = {}, np.empty(len(idx), dtype=object)
+    for k, t in enumerate(idx):
+        key = t.floor("15min")
+        if key not in cache:
+            cache[key] = group(key, c)
+        out[k] = cache[key]
+    return out
+
+
+def local_hours(idx: pd.DatetimeIndex) -> tuple[np.ndarray, np.ndarray]:
+    """London and New York local clock hour of every UTC bar (daylight saving included)."""
+    return np.asarray(idx.tz_convert(LON).hour), np.asarray(idx.tz_convert(NY).hour)
+
+
 def primary(ts: pd.Timestamp, c: SessionConfig = SessionConfig()) -> str:
     f = flags(ts, c)
     for p in PRIORITY:

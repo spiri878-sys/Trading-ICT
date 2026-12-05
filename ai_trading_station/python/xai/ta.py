@@ -10,6 +10,8 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
+from . import sessions as SS
+
 # ---------------------------------------------------------------- indicators (Wilder where specified)
 
 
@@ -243,8 +245,8 @@ def equal_levels(prices: list[float], tol: float) -> list[tuple[float, float]]:
 
 
 def levels(df_m: pd.DataFrame, now: pd.Timestamp) -> dict:
-    """PDH/PDL, PWH/PWL, day/week open, Asian (00-07 UTC), London (07-12), New York (12-21) ranges of the current
-    UTC day. Only bars that opened before `now` are used."""
+    """PDH/PDL, PWH/PWL, day/week open and today's Asia / London / New York ranges (sessions.py: ONE definition,
+    daylight saving included; keys ASIA_*, LONDON_*, NY_*). Only bars that opened before `now` are used."""
     d = df_m[df_m.index < now]
     if d.empty:
         return {}
@@ -265,8 +267,7 @@ def levels(df_m: pd.DataFrame, now: pd.Timestamp) -> dict:
     tw = d[d.index >= week]
     if not tw.empty:
         out["WEEK_OPEN"] = tw["open"].iloc[0]
-    for name, (a_, b_) in {"ASIA": (0, 7), "LONDON": (7, 12), "NY": (12, 21)}.items():
-        s = today[(today.index.hour >= a_) & (today.index.hour < b_)]
-        if not s.empty:
-            out[f"{name}_HIGH"], out[f"{name}_LOW"] = s["high"].max(), s["low"].min()
+    for name, r in SS.session_ranges(d, now).items():
+        key = "NY" if name == "NEW_YORK" else name
+        out[f"{key}_HIGH"], out[f"{key}_LOW"] = r["high"], r["low"]
     return out

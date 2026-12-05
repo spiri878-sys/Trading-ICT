@@ -30,11 +30,11 @@ MT5 = {}
 
 def load(tf):
     if MT5:
-        g = D.mt5_bars(MT5["symbol"], {"1h": "H1", "15m": "M15", "1d": "D1"}[tf], MT5["bars"])
+        g = D.mt5_bars(MT5["symbol"], {"1h": "H1", "15m": "M15", "1d": "D1"}[tf], MT5["bars"], MT5["clock"])
         g = g.rename(columns={"tick_volume": "volume"})
         dx = None
         if MT5.get("dxy"):
-            dx = D.mt5_bars(MT5["dxy"], {"1h": "H1", "15m": "M15", "1d": "D1"}[tf], MT5["bars"])["close"]
+            dx = D.mt5_bars(MT5["dxy"], {"1h": "H1", "15m": "M15", "1d": "D1"}[tf], MT5["bars"], MT5["clock"])["close"]
         return g, dx
     return D.load("GOLD_FUT", tf), D.load("DXY", tf)["close"]
 
@@ -78,11 +78,12 @@ def main():
     t0 = time.time()
     a = sys.argv[1:]
     if "--mt5" in a:
-        import MetaTrader5 as mt5  # noqa: PLC0415
-        mt5.initialize()
+        from xai.servertime import ServerClock  # noqa: PLC0415
         MT5.update(symbol=a[a.index("--mt5") + 1], bars=int(a[a.index("--bars") + 1]) if "--bars" in a else 60000,
-                   dxy=a[a.index("--dxy") + 1] if "--dxy" in a else None)
-        res = [study("15m", 64), study("1h", 48)]
+                   dxy=a[a.index("--dxy") + 1] if "--dxy" in a else None,
+                   clock=ServerClock(a[a.index("--server-time") + 1] if "--server-time" in a else "NY_CLOSE"))
+        with D.mt5_session(MT5["symbol"]):           # initialize + symbol check + shutdown (A2)
+            res = [study("15m", 64), study("1h", 48)]
     else:
         res = [study("1h", 48), study("1d", 20)]
     (OUT / "risultati_lab.json").write_text(json.dumps(res, indent=1, default=str))

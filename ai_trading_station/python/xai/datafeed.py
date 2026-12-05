@@ -15,12 +15,15 @@ from __future__ import annotations
 import io
 import json
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass, asdict
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
 
 import pandas as pd
+
+from .servertime import ServerClock
 
 DATA = Path(__file__).resolve().parents[2] / "data"
 UA = {"User-Agent": "Mozilla/5.0"}          # generic client name, no personal data
@@ -126,14 +129,51 @@ def load(name: str, interval: str, out: Path = DATA) -> pd.DataFrame:
     return pd.read_parquet(out / f"{name}_{interval}.parquet")
 
 
-def mt5_bars(symbol: str, timeframe: str, count: int):
-    """Live: closed bars from the broker through the official MetaTrader5 package (Windows only).
-    The forming bar is excluded. Raises if the package/terminal is not available: never returns invented data."""
+@contextmanager
+def mt5_session(symbol: str | None = None, path: str | None = None):
+    """Open the MetaTrader5 terminal connection (defect A2): initialize() with error, symbol_select() check,
+    shutdown() always. Raises RuntimeError with MT5's own error; never continues on a failed connection."""
     import MetaTrader5 as mt5                  # noqa: PLC0415 - optional dependency, Windows VPS only
+    ok = mt5.initialize(path) if path else mt5.initialize()
+    if not ok:
+        raise RuntimeError(f"MT5 initialize fallito: {mt5.last_error()}")
+    try:
+        if symbol and not mt5.symbol_select(symbol, True):
+            raise RuntimeError(f"MT5: simbolo {symbol} non disponibile: {mt5.last_error()}")
+        yield mt5
+    finally:
+        mt5.shutdown()
+
+
+def mt5_bars(symbol: str, timeframe: str, count: int, clock: ServerClock = ServerClock(), start_pos: int = 1):
+    """Closed bars from the broker (position 1 = last CLOSED bar; the forming bar is excluded) with a UTC index
+    (defect A1: MT5 times are the SERVER wall clock and are converted with the server rule). The original server
+    time is kept in column time_server. Requires an initialized terminal (mt5_session). Never returns invented data."""
+    import MetaTrader5 as mt5                  # noqa: PLC0415
     tf = getattr(mt5, f"TIMEFRAME_{timeframe}")
-    rates = mt5.copy_rates_from_pos(symbol, tf, 1, count)
+    rates = mt5.copy_rates_from_pos(symbol, tf, start_pos, count)
     if rates is None or len(rates) == 0:
-        raise RuntimeError(f"MT5: no data for {symbol} {timeframe}: {mt5.last_error()}")
+        raise RuntimeError(f"MT5: nessun dato per {symbol} {timeframe}: {mt5.last_error()}")
     df = pd.DataFrame(rates)
-    df.index = pd.to_datetime(df["time"], unit="s", utc=True)   # NOTE: MT5 times are SERVER time
-    return df[["open", "high", "low", "close", "tick_volume", "spread"]]
+    df.index = clock.to_utc(df["time"].to_numpy())
+    df.index.name = "utc"
+    df["time_server"] = df["time"].astype("int64")
+    cols = ["open", "high", "low", "close", "tick_volume", "spread", "time_server"]
+    return df[[c for c in cols if c in df]]
+
+
+def mt5_bars_max(symbol: str, timeframe: str, clock: ServerClock = ServerClock(), limit: int = 2_000_000):
+    """As many closed bars as the terminal serves (doubling the request until it stops growing). The amount depends
+    on the terminal setting 'Max bars in chart' and on what the broker's server holds."""
+    n, last = 50_000, 0
+    while n <= limit:
+        try:
+            df = mt5_bars(symbol, timeframe, n, clock)
+        except RuntimeError:
+            if last:
+                break
+            raise
+        if len(df) <= last or len(df) < n:
+            return df
+        last, n = len(df), n * 2
+    return mt5_bars(symbol, timeframe, last or 50_000, clock)

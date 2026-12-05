@@ -97,3 +97,18 @@ def test_no_look_ahead(rng):
     full = I.analyse(price(g), {"DXY": price(d)}, metas("DXY"), t)
     cut = I.analyse(price(g)[:901], {"DXY": price(d)[:901]}, metas("DXY"), t)
     assert full == cut
+
+
+def test_misaligned_driver_does_not_erase_the_others():
+    """Defect A3: one driver with different hours (US-only index stamped at :30) must not empty the others."""
+    idx = pd.date_range("2026-01-05", periods=1200, freq="1h", tz="UTC")
+    r = np.random.default_rng(5)
+    d = np.cumsum(r.normal(0, 1e-3, len(idx)))
+    gold = pd.Series(2000 * np.exp(-0.8 * d + np.cumsum(r.normal(0, 4e-4, len(idx)))), idx)
+    dxy = pd.Series(100 * np.exp(d), idx)
+    us = idx[(idx.hour >= 14) & (idx.hour < 21)] + pd.Timedelta(minutes=30)
+    spx = pd.Series(5000 * np.exp(np.cumsum(r.normal(0, 1e-3, len(us)))), us)
+    metas = {k: I.FeedMeta("test", max_age_sec=10**8) for k in ("DXY", "SPX")}
+    res = I.analyse(gold, {"DXY": dxy, "SPX": spx}, metas, idx[-1])
+    assert res["drivers"]["DXY"]["stability"] == "STABLE_NEG"
+    assert res["excluded"]["SPX"].startswith("MISALIGNED")

@@ -60,10 +60,14 @@ def corr(x: np.ndarray, y: np.ndarray) -> float:
 
 
 def align(gold: pd.Series, drivers: dict[str, pd.Series], metas: dict[str, FeedMeta], asof: pd.Timestamp,
-          intraday: bool = True):
-    """Log returns on common timestamps up to `asof` (inclusive). Returns (gold_ret, {name: ret}, excluded)."""
+          intraday: bool = True, min_common: int = 40):
+    """Log returns of gold and of EACH driver on the timestamps they have in common, up to `asof` (inclusive).
+    Every driver is aligned with gold SEPARATELY (defect A3): a driver with different hours (an index that trades
+    only in US hours, bars stamped at :30) can no longer erase the others. A driver with fewer than `min_common`
+    common bars is excluded as MISALIGNED and reported, never filled.
+    Returns ({name: (gold_ret, driver_ret)}, excluded)."""
     excluded = {}
-    g = gold[gold.index <= asof]
+    g = gold[gold.index <= asof].dropna()
     out = {}
     for name, s in drivers.items():
         m = metas.get(name, FeedMeta(source="unknown"))
@@ -78,12 +82,13 @@ def align(gold: pd.Series, drivers: dict[str, pd.Series], metas: dict[str, FeedM
         if (asof - s.index[-1]).total_seconds() > m.max_age_sec:
             excluded[name] = "STALE"
             continue
-        out[name] = s
-    if not out:
-        return pd.Series(dtype=float), {}, excluded
-    df = pd.concat({"XAUUSD": g, **out}, axis=1, join="inner").sort_index()
-    rets = np.log(df).diff().dropna()
-    return rets["XAUUSD"], {k: rets[k] for k in out}, excluded
+        df = pd.concat({"XAUUSD": g, name: s}, axis=1, join="inner").sort_index()
+        rets = np.log(df).diff().dropna()
+        if len(rets) < min_common:
+            excluded[name] = f"MISALIGNED ({len(rets)} barre in comune)"
+            continue
+        out[name] = (rets["XAUUSD"], rets[name])
+    return out, excluded
 
 
 def lead_lag(g: np.ndarray, d: np.ndarray, cfg: EngineConfig):
@@ -156,8 +161,8 @@ def analyse_driver(g: pd.Series, d: pd.Series, cfg: EngineConfig):
 
 def analyse(gold: pd.Series, drivers: dict[str, pd.Series], metas: dict[str, FeedMeta], asof: pd.Timestamp,
             cfg: EngineConfig = EngineConfig(), intraday: bool = True):
-    g, ds, excluded = align(gold, drivers, metas, asof, intraday)
-    per = {name: analyse_driver(g, d, cfg) for name, d in ds.items()}
+    pairs, excluded = align(gold, drivers, metas, asof, intraday, cfg.min_obs)
+    per = {name: analyse_driver(g, d, cfg) for name, (g, d) in pairs.items()}
     votes, weight = 0.0, 0.0
     for name, r in per.items():
         if r.get("stability") not in ("STABLE_POS", "STABLE_NEG"):

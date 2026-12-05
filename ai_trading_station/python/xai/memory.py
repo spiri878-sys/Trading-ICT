@@ -104,7 +104,7 @@ def update(con, df: pd.DataFrame, source: str, symbol: str, tf: str, families: l
     w = df.iloc[base:]
     f = SE.F(w)
     bias = lab.htf_bias(w)
-    sess = SS.label_index(w.index)
+    sess = SS.group_index(w.index)       # ASIA / LONDON / OVERLAP / NEW_YORK / OFF
     off = base
     # 1. complete the cases left open
     resolved_later = 0

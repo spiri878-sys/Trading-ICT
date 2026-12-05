@@ -17,6 +17,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 from xai import analogs as A, datafeed, memory as M, mtf  # noqa: E402
+from xai.servertime import ServerClock  # noqa: E402
 
 
 def report(con, out: Path):
@@ -39,20 +40,24 @@ def report(con, out: Path):
     out.write_text("\n".join(lines) + "\n")
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", default=str(ROOT / "research" / "market_memory.sqlite"))
     ap.add_argument("--mt5")
     ap.add_argument("--tf", nargs="+", default=["M15", "H1"])
     ap.add_argument("--bars", type=int, default=100000)
     ap.add_argument("--comex", action="store_true")
-    a = ap.parse_args()
+    ap.add_argument("--server-time", default="NY_CLOSE", help="regola dell'orologio del server MT5 (servertime.py)")
+    a = ap.parse_args(argv)
     con = M.connect(a.db)
     if a.mt5:
-        for tf in a.tf:
-            df = datafeed.mt5_bars(a.mt5, tf, a.bars)
-            print(tf, M.update(con, df, "BROKER_MT5", a.mt5, tf, provenance=f"broker MT5 {a.mt5} {tf} bid OHLC"))
-        fr = {tf: datafeed.mt5_bars(a.mt5, tf, n) for tf, n in (("D1", 3000), ("H4", 6000), ("H1", 20000))}
+        clock = ServerClock(a.server_time)
+        with datafeed.mt5_session(a.mt5):                   # initialize + symbol check + shutdown (A2)
+            for tf in a.tf:
+                df = datafeed.mt5_bars(a.mt5, tf, a.bars, clock).rename(columns={"tick_volume": "volume"})
+                print(tf, M.update(con, df, "BROKER_MT5", a.mt5, tf,
+                                   provenance=f"broker MT5 {a.mt5} {tf} bid OHLC, orari UTC da regola {clock.rule}"))
+            fr = {tf: datafeed.mt5_bars(a.mt5, tf, n, clock) for tf, n in (("D1", 3000), ("H4", 6000), ("H1", 20000))}
         M.store_zones(con, "BROKER_MT5", a.mt5, fr, fr["H1"].index[-1] + pd.Timedelta(hours=1))
     if a.comex:
         h1 = datafeed.load("GOLD_FUT", "1h")

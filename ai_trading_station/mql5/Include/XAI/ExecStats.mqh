@@ -23,14 +23,7 @@ string XaiNextStep(const uint rc, const int attempts, const int max_retries, con
    return "STOP";
   }
 
-string XaiSession(const int utc_hour)
-  {
-   if(utc_hour < 7) return "ASIA";
-   if(utc_hour < 12) return "LONDON";
-   if(utc_hour < 16) return "LONDON_NY_OVERLAP";
-   if(utc_hour < 21) return "NEW_YORK";
-   return "LATE";
-  }
+// Sessions: one definition only, in python/xai/sessions.py (the Executor does not label sessions).
 
 //--- rolling window of the last orders; anomaly -> block new entries
 class CXaiExecStats

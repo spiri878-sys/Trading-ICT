@@ -73,14 +73,14 @@ input double            InpTrailStartR        = 2.0;           // Trailing da +R
 input double            InpTrailAtrMult       = 1.2;           // Trailing = ATR(14) M15 x
 input int               InpTimeStopBars       = 48;            // Time stop (barre M15, 0 = off)
 input string            InpNewsPolicy         = "BE_BEFORE";   // Notizie con posizione: HOLD / BE_BEFORE / CLOSE_BEFORE
-input string            InpManualSlPolicy     = "RESTORE";
+input string            InpManualSlPolicy     = "RESTORE";     // Stop allargato a mano: RESTORE / ACCEPT
 input group "=== Notizie (calendario MT5, indipendente dal Brain) ==="
 input string            InpNewsCurrencies     = "USD";         // Valute osservate (eventi ad alto impatto)
 input int               InpNewsBeforeMin      = 15;            // Nessun ingresso da X minuti prima
 input int               InpNewsAfterMin       = 5;             // ... a X minuti dopo (fase SHOCK)
 input int               InpNewsStabilMin      = 15;            // Fine fase STABILIZING (min dopo l'evento)
 input bool              InpNewsBlockStabil    = false;         // Blocca ingressi anche in STABILIZING
-input bool              InpNewsRequireCal     = false;         // Calendario non disponibile = nessun ingresso     // Stop allargato a mano: RESTORE / ACCEPT
+input bool              InpNewsRequireCal     = false;         // Calendario non disponibile = nessun ingresso
 
 input group "=== Dashboard / file ==="
 input string            InpCommandSecret      = "";            // Segreto locale dei comandi (vuoto = comandi disattivati)

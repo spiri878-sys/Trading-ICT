@@ -16,7 +16,7 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 
-from . import ta
+from . import sessions as SS, ta
 
 # ------------------------------------------------------------------ causal feature set
 
@@ -47,7 +47,8 @@ class F:
         self.ll50 = df["low"].rolling(50).min().shift(1).to_numpy()
         self.regime = np.array([ta.raw_regime(r, a, e, b, False) for r, a, e, b in
                                 zip(self.atr_ratio, self.adx, self.er, self.bbw_pct)], dtype=object)
-        self.hour = np.asarray(self.t.hour)
+        self.hour = np.asarray(self.t.hour)                              # UTC hour (daily anchors only)
+        self.lon_hour, self.ny_hour = SS.local_hours(self.t)             # session logic: local clocks (DST)
         self.day = np.asarray(self.t.normalize().asi8)
         # anchored daily VWAP (volume if present and positive, else equal weights: declared as a proxy)
         tp = (df["high"] + df["low"] + df["close"]) / 3
@@ -255,15 +256,16 @@ def s_vol_expansion(f, i, p):
 
 
 def s_session(f, i, p):
-    """London opening range: high/low of the 07:00 UTC hour; break between 08 and 11 UTC (first break only)."""
+    """London opening range: high/low of the first London hour (08:00-09:00 London time, daylight saving included,
+    sessions.py); break between 09:00 and 12:59 London time (first break only)."""
     out = []
-    if not (8 <= f.hour[i] <= 11):
+    if not (9 <= f.lon_hour[i] <= 12):
         return out
-    js = [j for j in range(i - 4, i) if f.day[j] == f.day[i] and f.hour[j] == 7]
+    js = [j for j in range(max(0, i - 24), i) if f.day[j] == f.day[i] and f.lon_hour[j] == 8]
     if not js:
         return out
-    j = js[0]
-    hi, lo = f.h[j], f.l[j]
+    j0, j = js[0], js[-1]
+    hi, lo = f.h[j0:j + 1].max(), f.l[j0:j + 1].min()
     prev_c = f.c[j + 1:i]
     if f.c[i] > hi and not np.any(prev_c > hi) and not np.any(prev_c < lo):
         out.append(_mk("SESSION", f, i, 1, lo if f.c[i] - lo < 3 * f.atr[i] else f.c[i] - 1.5 * f.atr[i], p.get("rr", 2.0),
@@ -317,7 +319,7 @@ def s_reversal(f, i, p):
 
 def s_vwap(f, i, p):
     out = []
-    if f.hour[i] < 9 or f.day[i - 6] != f.day[i]:
+    if f.lon_hour[i] < 9 or f.day[i - 6] != f.day[i]:
         return out
     v = f.vwap[i]
     above = np.all(f.c[i - 6:i - 1] > f.vwap[i - 6:i - 1])
