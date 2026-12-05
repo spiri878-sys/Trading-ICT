@@ -66,3 +66,115 @@ data,ora,campionato,espn,partita,livello,giocata,famiglia,prob,quota_minima,quot
 2026-12-06,20:45,F1,401876383,Marseille - Nice,CECCHINO,tiri in porta totale: Over 7.5,sot|ou_tot|over,0.816,1.29,,
 2026-12-06,15:00,E0,401878748,Newcastle United - Sunderland,CECCHINO,falli totale: Under 28.5,fou|ou_tot|under,0.816,1.29,,
 2026-12-06,18:30,SP2,401882292,Ceuta - Albacete,CECCHINO,tiri totale: Over 24.5,sh|ou_tot|over,0.808,1.3,,
+2026-12-04,20:45,F1,401876378,Toulouse - Paris Saint-Germain,SUPER CECCHINO,falli totale: Over 20.5,fou|ou_tot|over,0.84,1.25,,PERSA
+2026-12-04,19:30,AUT,401881732,SC Rheindorf Altach - RB Salzburg,SUPER CECCHINO,tiri in porta totale: Under 11.5,sot|ou_tot|under,0.84,1.25,,VINTA
+2026-12-04,20:30,D1,401884718,Bayern Munich - SC Paderborn 07,SUPER CECCHINO,gialli totale: Under 4.5,yel|ou_tot|under,0.839,1.25,,VINTA
+2026-12-04,20:30,I2,401899511,Pisa - Sampdoria,SUPER CECCHINO,gialli totale: Under 5.5,yel|ou_tot|under,0.839,1.25,,VINTA
+2026-12-04,20:00,F2,401876679,Dijon FCO - Sochaux,SUPER CECCHINO,gialli totale: Under 5.5,yel|ou_tot|under,0.839,1.25,,VINTA
+2026-12-04,19:00,NOR,401843502,Molde - Viking FK,SUPER CECCHINO,gialli totale: Under 4.5,yel|ou_tot|under,0.839,1.25,,PERSA
+2026-12-04,10:30,JAP,401877522,FC Tokyo - Kawasaki Frontale,SUPER CECCHINO,falli totale: Over 20.5,fou|ou_tot|over,0.838,1.25,,VINTA
+2026-12-04,21:15,P1,401885376,Sporting CP - Maritimo,SUPER CECCHINO,gialli totale: Over 2.5,yel|ou_tot|over,0.838,1.25,,VINTA
+2026-12-04,20:30,SC1,401878515,Livingston - Raith Rovers,SUPER CECCHINO,angoli Livingston: Under 6.5,cor|ou_home|under,0.838,1.25,,VINTA
+2026-12-04,05:00,JAP,401877514,JEF United Ichihara-Chiba - Kashima Antlers,SUPER CECCHINO,falli totale: Under 30.5,fou|ou_tot|under,0.837,1.25,,VINTA
+2026-12-04,20:00,F2,401876676,Montpellier - Nantes,SUPER CECCHINO,angoli Montpellier: Under 7.5,cor|ou_home|under,0.836,1.26,,PERSA
+2026-12-04,20:00,N1,401875522,Telstar - FC Groningen,SUPER CECCHINO,angoli FC Groningen: Over 2.5,cor|ou_away|over,0.835,1.26,,VINTA
+2026-12-04,17:30,RUS,401879790,Dynamo Makhachkala - Krylia Sovetov,SUPER CECCHINO,falli totale: Over 20.5,fou|ou_tot|over,0.834,1.26,,VINTA
+2026-12-04,18:00,T1,401888231,Galatasaray - Caykur Rizespor,SUPER CECCHINO,falli totale: Over 18.5,fou|ou_tot|over,0.833,1.26,,VINTA
+2026-12-04,20:00,F2,401876681,Boulogne - Pau,SUPER CECCHINO,angoli Boulogne: Under 6.5,cor|ou_home|under,0.832,1.26,,VINTA
+2026-12-04,21:00,E1,401880116,Sheffield United - West Ham United,SUPER CECCHINO,falli totale: Over 18.5,fou|ou_tot|over,0.829,1.27,,VINTA
+2026-12-04,20:00,F2,401876682,Annecy - Stade Laval,SUPER CECCHINO,angoli Annecy: Under 7.5,cor|ou_home|under,0.829,1.27,,VINTA
+2026-12-04,18:30,D2,401885031,Arminia Bielefeld - Dynamo Dresden,SUPER CECCHINO,tiri in porta totale: Over 6.5,sot|ou_tot|over,0.827,1.27,,PERSA
+2026-12-04,20:45,I1,401874984,Bologna - AS Roma,SUPER CECCHINO,angoli AS Roma: Under 6.5,cor|ou_away|under,0.826,1.27,,PERSA
+2026-12-04,20:45,EC,401889168,Wealdstone - Woking,SUPER CECCHINO,angoli Wealdstone: Over 2.5,cor|ou_home|over,0.825,1.27,,
+2026-12-04,20:00,F2,401876677,Grenoble - Guingamp,SUPER CECCHINO,angoli totale: Under 11.5,cor|ou_tot|under,0.824,1.27,,VINTA
+2026-12-04,20:00,F2,401876680,Clermont Foot - Metz,SUPER CECCHINO,angoli Clermont Foot: Under 6.5,cor|ou_home|under,0.824,1.27,,VINTA
+2026-12-04,21:00,SP1,401882786,Alavés - Espanyol,SUPER CECCHINO,tiri in porta totale: Over 6.5,sot|ou_tot|over,0.822,1.28,,VINTA
+2026-12-04,18:30,D2,401885030,Energie Cottbus - VfL Osnabruck,CECCHINO,gialli totale: Under 5.5,yel|ou_tot|under,0.812,1.29,,VINTA
+2026-12-05,16:00,E2,401880748,Peterborough United - Oxford United,SUPER CECCHINO,gialli totale: Under 5.5,yel|ou_tot|under,0.84,1.25,,VINTA
+2026-12-05,16:00,EC,401889161,Tamworth - Altrincham,SUPER CECCHINO,tiri totale: Under 22.5,sh|ou_tot|under,0.84,1.25,,
+2026-12-05,16:00,SC0,401878320,Aberdeen - Dundee United,SUPER CECCHINO,angoli totale: Over 7.5,cor|ou_tot|over,0.84,1.25,,VINTA
+2026-12-05,18:30,SP2,401882294,FC Andorra - Real Oviedo,SUPER CECCHINO,angoli FC Andorra: Over 2.5,cor|ou_home|over,0.839,1.25,,VINTA
+2026-12-05,15:30,RUS,401879785,Zenit St Petersburg - FC Baltika Kaliningrad,SUPER CECCHINO,angoli FC Baltika Kaliningrad: Under 5.5,cor|ou_away|under,0.839,1.25,,VINTA
+2026-12-05,20:45,F1,401876379,Strasbourg - Lorient,SUPER CECCHINO,falli totale: Over 18.5,fou|ou_tot|over,0.839,1.25,,
+2026-12-05,21:00,E0,401879214,Brentford - Manchester City,SUPER CECCHINO,gialli totale: Under 5.5,yel|ou_tot|under,0.839,1.25,,
+2026-12-05,16:00,EC,401889163,Southend United - Harrogate Town,SUPER CECCHINO,gialli totale: Under 5.5,yel|ou_tot|under,0.839,1.25,,
+2026-12-05,16:00,SC1,401878512,Stenhousemuir - Ayr United,SUPER CECCHINO,gialli totale: Under 5.5,yel|ou_tot|under,0.839,1.25,,PERSA
+2026-12-05,20:45,F1,401876382,AS Monaco - Angers,SUPER CECCHINO,gialli totale: Under 4.5,yel|ou_tot|under,0.839,1.25,,
+2026-12-05,14:00,F2,401876678,Dunkerque - Red Star FC 93,SUPER CECCHINO,gialli totale: Under 5.5,yel|ou_tot|under,0.839,1.25,,VINTA
+2026-12-05,21:30,P1,401885382,Braga - Arouca,SUPER CECCHINO,gialli totale: Under 6.5,yel|ou_tot|under,0.839,1.25,,
+2026-12-05,11:30,T1,401888232,Konyaspor - Gaziantep FK,SUPER CECCHINO,gialli totale: Under 6.5,yel|ou_tot|under,0.839,1.25,,VINTA
+2026-12-05,11:00,RUS,401879786,Akron Tolyatti - Gazovik Orenburg,SUPER CECCHINO,gialli totale: Under 4.5,yel|ou_tot|under,0.839,1.25,,VINTA
+2026-12-05,16:00,E0,401879216,AFC Bournemouth - Hull City,SUPER CECCHINO,tiri totale: Over 22.5,sh|ou_tot|over,0.839,1.25,,VINTA
+2026-12-05,20:45,F1,401876381,Paris FC - Le Mans,SUPER CECCHINO,angoli totale: Under 10.5,cor|ou_tot|under,0.838,1.25,,
+2026-12-05,16:00,E1,401880117,Portsmouth - West Bromwich Albion,SUPER CECCHINO,angoli Portsmouth: Under 7.5,cor|ou_home|under,0.838,1.25,,VINTA
+2026-12-05,19:00,P1,401885377,Santa Clara - FC Porto,SUPER CECCHINO,tiri totale: Over 18.5,sh|ou_tot|over,0.838,1.25,,VINTA
+2026-12-05,20:30,D2,401885036,Hannover 96 - Hertha Berlin,SUPER CECCHINO,cartellini totale: Under 6.5,crd|ou_tot|under,0.837,1.25,,
+2026-12-05,16:00,EC,401889159,Yeovil Town - Hartlepool United,SUPER CECCHINO,angoli Yeovil Town: Over 2.5,cor|ou_home|over,0.837,1.25,,
+2026-12-05,16:00,E3,401881337,Walsall - Crawley Town,SUPER CECCHINO,gialli totale: Under 5.5,yel|ou_tot|under,0.837,1.25,,VINTA
+2026-12-05,16:00,E0,401879211,Leeds United - Ipswich Town,SUPER CECCHINO,tiri in porta totale: Over 6.5,sot|ou_tot|over,0.837,1.25,,PERSA
+2026-12-05,21:00,N1,401875526,Fortuna Sittard - PEC Zwolle,SUPER CECCHINO,tiri totale: Over 24.5,sh|ou_tot|over,0.837,1.25,,
+2026-12-05,13:30,E1,401880123,Bristol City - Swansea City,SUPER CECCHINO,tiri totale: Over 22.5,sh|ou_tot|over,0.837,1.26,,VINTA
+2026-12-05,13:00,D2,401885034,Kaiserslautern - SpVgg Greuther Fürth,SUPER CECCHINO,angoli Kaiserslautern: Under 7.5,cor|ou_home|under,0.836,1.26,,PERSA
+2026-12-05,17:45,RUS,401879788,Akhmat Grozny - Lokomotiv Moscow,SUPER CECCHINO,falli totale: Over 20.5,fou|ou_tot|over,0.836,1.26,,VINTA
+2026-12-05,17:00,AUT,401881735,TSV Hartberg - Grazer AK,SUPER CECCHINO,tiri in porta totale: Under 11.5,sot|ou_tot|under,0.836,1.26,,VINTA
+2026-12-05,14:00,T1,401888365,Amed SFK - Alanyaspor,SUPER CECCHINO,cartellini totale: Over 2.5,crd|ou_tot|over,0.836,1.26,,VINTA
+2026-12-05,15:30,D1,401884716,Bayer Leverkusen - Borussia Mönchengladbach,SUPER CECCHINO,angoli Bayer Leverkusen: Over 3.5,cor|ou_home|over,0.836,1.26,,VINTA
+2026-12-05,16:30,N1,401875521,Willem II - Feyenoord Rotterdam,SUPER CECCHINO,cartellini totale: Under 4.5,crd|ou_tot|under,0.836,1.26,,VINTA
+2026-12-05,13:15,RUS,401879787,Rodina Moscow - CSKA Moscow,SUPER CECCHINO,falli totale: Over 20.5,fou|ou_tot|over,0.835,1.26,,VINTA
+2026-12-05,16:30,P1,401885379,C.D. Nacional - Benfica,SUPER CECCHINO,angoli totale: Under 12.5,cor|ou_tot|under,0.835,1.26,,VINTA
+2026-12-05,15:00,I2,401899514,Mantova - Ascoli,SUPER CECCHINO,falli totale: Over 22.5,fou|ou_tot|over,0.834,1.26,,VINTA
+2026-12-05,20:45,F1,401876385,Lens - Le Havre AC,SUPER CECCHINO,angoli Le Havre AC: Under 5.5,cor|ou_away|under,0.834,1.26,,
+2026-12-05,13:30,E1,401880119,Middlesbrough - Derby County,SUPER CECCHINO,tiri totale: Over 24.5,sh|ou_tot|over,0.834,1.26,,PERSA
+2026-12-05,17:15,F1,401876384,Lille - AJ Auxerre,SUPER CECCHINO,falli totale: Over 20.5,fou|ou_tot|over,0.834,1.26,,VINTA
+2026-12-05,18:30,D1,401884714,Eintracht Frankfurt - Werder Bremen,SUPER CECCHINO,tiri totale: Over 26.5,sh|ou_tot|over,0.834,1.26,,VINTA
+2026-12-05,16:00,E1,401880121,Cardiff City - Lincoln City,SUPER CECCHINO,tiri totale: Over 26.5,sh|ou_tot|over,0.833,1.26,,VINTA
+2026-12-05,13:30,E0,401879213,Chelsea - Liverpool,SUPER CECCHINO,angoli Liverpool: Over 2.5,cor|ou_away|over,0.833,1.26,,VINTA
+2026-12-05,16:00,E3,401881230,Tranmere Rovers - Salford City,SUPER CECCHINO,angoli Salford City: Over 2.5,cor|ou_away|over,0.833,1.26,,VINTA
+2026-12-05,07:00,JAP,401877520,Cerezo Osaka - Mito Hollyhock,SUPER CECCHINO,falli totale: Over 20.5,fou|ou_tot|over,0.833,1.26,,PERSA
+2026-12-05,21:00,SP2,401883095,Tenerife - Eldense,SUPER CECCHINO,tiri totale: Over 18.5,sh|ou_tot|over,0.833,1.26,,
+2026-12-05,19:30,I2,401899515,Juve Stabia - Benevento,SUPER CECCHINO,angoli Juve Stabia: Under 6.5,cor|ou_home|under,0.833,1.26,,VINTA
+2026-12-05,19:30,AUT,401881736,Rapid Vienna - LASK Linz,SUPER CECCHINO,angoli LASK Linz: Over 1.5,cor|ou_away|over,0.833,1.26,,PERSA
+2026-12-05,16:00,EC,401889160,Worthing - Boston United,SUPER CECCHINO,angoli Boston United: Over 2.5,cor|ou_away|over,0.833,1.26,,
+2026-12-05,06:00,JAP,401877515,Urawa Red Diamonds - Nagoya Grampus,SUPER CECCHINO,falli totale: Over 20.5,fou|ou_tot|over,0.832,1.26,,PERSA
+2026-12-05,15:00,I1,401874975,Monza - Como,SUPER CECCHINO,tiri totale: Over 22.5,sh|ou_tot|over,0.832,1.26,,VINTA
+2026-12-05,18:30,E0,401878747,Nottingham Forest - Brighton & Hove Albion,SUPER CECCHINO,tiri in porta totale: Over 5.5,sot|ou_tot|over,0.832,1.26,,PERSA
+2026-12-05,15:00,I2,401899513,Modena - Arezzo,SUPER CECCHINO,tiri totale: Over 22.5,sh|ou_tot|over,0.831,1.26,,VINTA
+2026-12-05,16:00,SC0,401878319,Celtic - St Johnstone,SUPER CECCHINO,tiri totale: Over 22.5,sh|ou_tot|over,0.831,1.26,,VINTA
+2026-12-05,18:30,SC0,401878315,St Mirren - Heart of Midlothian,SUPER CECCHINO,tiri totale: Over 22.5,sh|ou_tot|over,0.831,1.26,,VINTA
+2026-12-05,15:30,D1,401884712,1. FC Union Berlin - Hamburg SV,SUPER CECCHINO,tiri totale: Over 24.5,sh|ou_tot|over,0.831,1.26,,VINTA
+2026-12-05,16:00,NOR,401843506,Aalesund - Bodo/Glimt,SUPER CECCHINO,angoli Aalesund: Under 5.5,cor|ou_home|under,0.83,1.26,,VINTA
+2026-12-05,07:00,JAP,401877509,V-Varen Nagasaki - Shimizu S-Pulse,SUPER CECCHINO,angoli Shimizu S-Pulse: Under 5.5,cor|ou_away|under,0.83,1.27,,PERSA
+2026-12-05,17:15,I2,401899512,Padova - Vicenza,SUPER CECCHINO,angoli Padova: Under 6.5,cor|ou_home|under,0.829,1.27,,VINTA
+2026-12-05,16:00,EC,401889166,Aldershot Town - Forest Green Rovers,SUPER CECCHINO,angoli Aldershot Town: Under 6.5,cor|ou_home|under,0.829,1.27,,VINTA
+2026-12-05,21:00,SP1,401882783,Barcelona - Celta Vigo,SUPER CECCHINO,tiri in porta totale: Over 7.5,sot|ou_tot|over,0.829,1.27,,
+2026-12-05,15:00,I2,401899518,Cesena - Carrarese,SUPER CECCHINO,angoli Carrarese: Over 2.5,cor|ou_away|over,0.828,1.27,,VINTA
+2026-12-05,16:00,SC1,401878513,Queen's Park - Arbroath,SUPER CECCHINO,angoli Arbroath: Over 2.5,cor|ou_away|over,0.828,1.27,,VINTA
+2026-12-05,20:45,F2,401876674,Saint-Étienne - AS Nancy Lorraine,SUPER CECCHINO,tiri in porta totale: Under 11.5,sot|ou_tot|under,0.828,1.27,,
+2026-12-05,16:00,E1,401880113,Wolverhampton Wanderers - Southampton,SUPER CECCHINO,cartellini totale: Under 6.5,crd|ou_tot|under,0.828,1.27,,VINTA
+2026-12-05,01:30,USA,401937601,New England Revolution - Columbus Crew,SUPER CECCHINO,tiri in porta totale: Over 5.5,sot|ou_tot|over,0.828,1.27,,
+2026-12-05,18:00,NOR,401843500,Vålerenga - Rosenborg,SUPER CECCHINO,angoli Vålerenga: Under 5.5,cor|ou_home|under,0.828,1.27,,PERSA
+2026-12-05,13:30,E1,401880114,Watford - Millwall,SUPER CECCHINO,falli totale: Over 18.5,fou|ou_tot|over,0.828,1.27,,VINTA
+2026-12-05,16:00,SC1,401878514,Partick Thistle - Dunfermline Athletic,SUPER CECCHINO,angoli totale: Under 12.5,cor|ou_tot|under,0.828,1.27,,VINTA
+2026-12-05,16:15,SP2,401882291,CD Sabadell - Eibar,SUPER CECCHINO,gialli totale: Under 6.5,yel|ou_tot|under,0.827,1.27,,VINTA
+2026-12-05,16:00,SC1,401878516,Greenock Morton - Inverness Caledonian Thistle,SUPER CECCHINO,cartellini totale: Under 5.5,crd|ou_tot|under,0.827,1.27,,VINTA
+2026-12-05,13:30,E1,401880124,Bolton Wanderers - Blackburn Rovers,SUPER CECCHINO,angoli Blackburn Rovers: Under 6.5,cor|ou_away|under,0.826,1.27,,VINTA
+2026-12-05,17:35,E0,401879210,Manchester United - Coventry City,SUPER CECCHINO,Manchester United fa piu' tiri,sh|1x2|H,0.825,1.27,,VINTA
+2026-12-05,13:00,D2,401885032,Karlsruher SC - Holstein Kiel,SUPER CECCHINO,angoli Karlsruher SC: Over 2.5,cor|ou_home|over,0.825,1.27,,VINTA
+2026-12-05,04:00,MEX,401931985,Cruz Azul - Toluca,SUPER CECCHINO,tiri in porta totale: Over 5.5,sot|ou_tot|over,0.824,1.27,,
+2026-12-05,16:00,E1,401880118,Norwich City - Wrexham,SUPER CECCHINO,angoli Wrexham: Over 1.5,cor|ou_away|over,0.824,1.27,,VINTA
+2026-12-05,13:00,D2,401885033,1. FC Nürnberg - VfL Bochum,SUPER CECCHINO,cartellini totale: Under 6.5,crd|ou_tot|under,0.824,1.27,,VINTA
+2026-12-05,15:30,D1,401884715,SC Freiburg - TSG Hoffenheim,SUPER CECCHINO,tiri in porta totale: Over 6.5,sot|ou_tot|over,0.822,1.28,,VINTA
+2026-12-05,18:45,N1,401875523,Sparta Rotterdam - NEC Nijmegen,SUPER CECCHINO,falli totale: Over 18.5,fou|ou_tot|over,0.822,1.28,,VINTA
+2026-12-05,15:30,D1,401884717,RB Leipzig - Mainz,SUPER CECCHINO,tiri in porta totale: Over 8.5,sot|ou_tot|over,0.821,1.28,,VINTA
+2026-12-05,20:45,I1,401874788,Napoli - Lecce,SUPER CECCHINO,tiri in porta totale: Over 7.5,sot|ou_tot|over,0.821,1.28,,
+2026-12-05,16:00,EC,401889164,Solihull Moors - Eastleigh,SUPER CECCHINO,falli totale: Under 26.5,fou|ou_tot|under,0.821,1.28,,VINTA
+2026-12-05,16:00,SC0,401878316,Motherwell - Kilmarnock,CECCHINO,cartellini totale: Under 5.5,crd|ou_tot|under,0.818,1.28,,PERSA
+2026-12-05,20:00,N1,401875527,AZ Alkmaar - PSV Eindhoven,CECCHINO,angoli PSV Eindhoven: Under 6.5,cor|ou_away|under,0.818,1.28,,
+2026-12-05,16:00,E0,401879215,Aston Villa - Crystal Palace,CECCHINO,gialli totale: Under 5.5,yel|ou_tot|under,0.818,1.28,,PERSA
+2026-12-05,16:00,E1,401880120,Charlton Athletic - Birmingham City,CECCHINO,angoli totale: Under 12.5,cor|ou_tot|under,0.816,1.29,,VINTA
+2026-12-05,18:30,SP1,401882777,Villarreal - Real Sociedad,CECCHINO,angoli Real Sociedad: Over 2.5,cor|ou_away|over,0.816,1.29,,VINTA
+2026-12-05,16:00,SC0,401878318,Dundee - Falkirk,CECCHINO,angoli Falkirk: Over 2.5,cor|ou_away|over,0.815,1.29,,VINTA
+2026-12-05,16:15,SP1,401882779,Rayo Vallecano - Levante,CECCHINO,cartellini totale: Under 6.5,crd|ou_tot|under,0.814,1.29,,VINTA
+2026-12-05,18:00,I1,401875023,Frosinone - Internazionale,CECCHINO,angoli Frosinone: Under 6.5,cor|ou_home|under,0.812,1.29,,VINTA
+2026-12-05,14:00,SP2,401883096,Real Sociedad II - Leganés,CECCHINO,tiri totale: Over 24.5,sh|ou_tot|over,0.812,1.29,,PERSA
+2026-12-05,13:30,EC,401889414,Gateshead - AFC Hornchurch,CECCHINO,tiri in porta totale: Over 6.5,sot|ou_tot|over,0.796,1.32,,PERSA
