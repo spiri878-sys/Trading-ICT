@@ -9,6 +9,7 @@ Rules that make the research honest:
 """
 from __future__ import annotations
 
+import bisect
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -330,9 +331,26 @@ def s_vwap(f, i, p):
     return out
 
 
+def _recent(items, i, age):
+    """Items (sorted by creation bar 'i') created in [i - age, i)."""
+    lo = bisect.bisect_left([x["i"] for x in items], i - age) if len(items) < 64 else _bis(items, i - age)
+    return items[lo:]
+
+
+def _bis(items, v):
+    a, b = 0, len(items)
+    while a < b:
+        m = (a + b) // 2
+        if items[m]["i"] < v:
+            a = m + 1
+        else:
+            b = m
+    return a
+
+
 def s_fvg(f, i, p):
     out = []
-    for g in f.S.fvgs:
+    for g in _recent(f.S.fvgs, i, p.get("max_age", 60)):
         j = g["i"]
         if j >= i - 1 or i - j > p.get("max_age", 60):
             continue
@@ -351,7 +369,7 @@ def s_fvg(f, i, p):
 
 def _ob_like(f, i, p, kind):
     out = []
-    for ob in f.S.order_blocks:
+    for ob in _recent(f.S.order_blocks, i, p.get("max_age", 80)):
         j = ob["i"]
         if j >= i - 1 or i - j > p.get("max_age", 80):
             continue

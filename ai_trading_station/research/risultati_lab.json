@@ -1,0 +1,1815 @@
+[
+ {
+  "tf": "1h",
+  "bars": 13768,
+  "first": "2024-07-15 04:00:00+00:00",
+  "last": "2026-12-04 21:00:00+00:00",
+  "rows": [
+   {
+    "family": "BREAKOUT",
+    "all_n": 150,
+    "all_exp": -0.03566361952906878,
+    "oos": {
+     "n": 91,
+     "win_rate": 0.27472527472527475,
+     "expectancy_r": 0.004450374170287051,
+     "pf": 1.006064822904523,
+     "total_r": 0.40498404949612166,
+     "max_dd_r": 14.698819740780289,
+     "years_positive": 0.5,
+     "by_year": {
+      "2025": -6.14,
+      "2026": 6.54
+     },
+     "trades_per_week": 1.26
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": -25.004626672080782,
+     "total_p50": -0.5753062979624507,
+     "dd_p95": 32.56294973657737,
+     "prob_loss": 0.5075
+    },
+    "rnd": {
+     "ok": true,
+     "real": 0.004450374170287051,
+     "random_mean": 0.04921931396775596,
+     "p_value": 0.6
+    },
+    "pert_share": 0.2222222222222222,
+    "chosen_rr": [
+     3.0,
+     3.0,
+     3.0,
+     3.0
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5",
+     "perturb_share"
+    ]
+   },
+   {
+    "family": "BREAKOUT_RETEST",
+    "all_n": 225,
+    "all_exp": 0.14331689619086427,
+    "oos": {
+     "n": 143,
+     "win_rate": 0.3916083916083916,
+     "expectancy_r": 0.16854814277363786,
+     "pf": 1.275054847095247,
+     "total_r": 24.102384416630215,
+     "max_dd_r": 13.995054885904782,
+     "years_positive": 1.0,
+     "by_year": {
+      "2025": 21.81,
+      "2026": 2.29
+     },
+     "trades_per_week": 1.96
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": -7.350346008167793,
+     "total_p50": 24.53224211351268,
+     "dd_p95": 24.358151936612874,
+     "prob_loss": 0.104
+    },
+    "rnd": {
+     "ok": true,
+     "real": 0.16854814277363786,
+     "random_mean": -0.004407454343784926,
+     "p_value": 0.09
+    },
+    "pert_share": 1.0,
+    "chosen_rr": [
+     2.0,
+     2.0,
+     2.0,
+     3.0
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "p_random",
+     "mc_p5"
+    ]
+   },
+   {
+    "family": "SWEEP_RECLAIM",
+    "all_n": 625,
+    "all_exp": -0.06585963546450738,
+    "oos": {
+     "n": 332,
+     "win_rate": 0.2680722891566265,
+     "expectancy_r": -0.062249155209428565,
+     "pf": 0.9162195868101028,
+     "total_r": -20.666719529530283,
+     "max_dd_r": 39.858848800071826,
+     "years_positive": 0.5,
+     "by_year": {
+      "2025": 3.41,
+      "2026": -24.07
+     },
+     "trades_per_week": 4.51
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": -70.05555767424686,
+     "total_p50": -22.13605850282428,
+     "dd_p95": 80.91076548602244,
+     "prob_loss": 0.7735
+    },
+    "rnd": {
+     "ok": true,
+     "real": -0.062249155209428565,
+     "random_mean": -0.01722854483709636,
+     "p_value": 0.66
+    },
+    "pert_share": 0.4444444444444444,
+    "chosen_rr": [
+     3.0,
+     3.0,
+     3.0,
+     3.0
+    ],
+    "gate": false,
+    "failed": [
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5",
+     "perturb_share"
+    ]
+   },
+   {
+    "family": "TREND_PULLBACK",
+    "all_n": 244,
+    "all_exp": 0.03560753325446326,
+    "oos": {
+     "n": 140,
+     "win_rate": 0.3357142857142857,
+     "expectancy_r": 0.1323596324672311,
+     "pf": 1.205312787156102,
+     "total_r": 18.53034854541235,
+     "max_dd_r": 20.26309444383719,
+     "years_positive": 1.0,
+     "by_year": {
+      "2025": 14.79,
+      "2026": 3.75
+     },
+     "trades_per_week": 1.94
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": -15.041233682333957,
+     "total_p50": 17.398409929875058,
+     "dd_p95": 30.54473659970776,
+     "prob_loss": 0.195
+    },
+    "rnd": {
+     "ok": true,
+     "real": 0.1323596324672311,
+     "random_mean": 0.032076639383320366,
+     "p_value": 0.205
+    },
+    "pert_share": 1.0,
+    "chosen_rr": [
+     3.0,
+     3.0,
+     3.0,
+     3.0
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "pf",
+     "p_random",
+     "mc_p5"
+    ]
+   },
+   {
+    "family": "TREND_CONTINUATION",
+    "all_n": 137,
+    "all_exp": 0.07535115367226838,
+    "oos": {
+     "n": 79,
+     "win_rate": 0.46835443037974683,
+     "expectancy_r": 0.14700546569672027,
+     "pf": 1.29669609817896,
+     "total_r": 11.6134317900409,
+     "max_dd_r": 10.202454431748148,
+     "years_positive": 0.5,
+     "by_year": {
+      "2025": 12.7,
+      "2026": -1.09
+     },
+     "trades_per_week": 1.08
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": -6.278201806801302,
+     "total_p50": 11.22725086549757,
+     "dd_p95": 14.847887052554718,
+     "prob_loss": 0.1465
+    },
+    "rnd": {
+     "ok": true,
+     "real": 0.14700546569672027,
+     "random_mean": 0.01956678387263657,
+     "p_value": 0.15
+    },
+    "pert_share": 1.0,
+    "chosen_rr": [
+     1.5,
+     1.5,
+     3.0,
+     1.5
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "years_positive",
+     "p_random",
+     "mc_p5"
+    ]
+   },
+   {
+    "family": "RANGE",
+    "all_n": 30,
+    "all_exp": -0.28983902417698404,
+    "oos": {
+     "n": 15,
+     "win_rate": 0.4,
+     "expectancy_r": 0.2529319889813323,
+     "pf": 1.375033927553237,
+     "total_r": 3.793979834719984,
+     "max_dd_r": 4.297110054829979,
+     "years_positive": 1.0,
+     "by_year": {
+      "2025": 1.48,
+      "2026": 2.31
+     },
+     "trades_per_week": 0.3
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": -7.420645917387275,
+     "total_p50": 3.377556752434538,
+     "dd_p95": 10.15140586749069,
+     "prob_loss": 0.3355
+    },
+    "rnd": {
+     "ok": true,
+     "real": 0.2529319889813323,
+     "random_mean": -0.03641831982798185,
+     "p_value": 0.245
+    },
+    "pert_share": 1.0,
+    "chosen_rr": [
+     null,
+     1.5,
+     1.5,
+     1.5
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "p_random",
+     "mc_p5"
+    ]
+   },
+   {
+    "family": "FAILED_BREAKOUT",
+    "all_n": 153,
+    "all_exp": 0.10245455501382038,
+    "oos": {
+     "n": 98,
+     "win_rate": 0.40816326530612246,
+     "expectancy_r": 0.3458466374785033,
+     "pf": 1.5780003806826015,
+     "total_r": 33.892970472893325,
+     "max_dd_r": 12.295577827071728,
+     "years_positive": 1.0,
+     "by_year": {
+      "2025": 27.1,
+      "2026": 6.79
+     },
+     "trades_per_week": 1.34
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": 5.454868344244615,
+     "total_p50": 33.423216168896474,
+     "dd_p95": 17.293079466959252,
+     "prob_loss": 0.0275
+    },
+    "rnd": {
+     "ok": true,
+     "real": 0.3458466374785033,
+     "random_mean": 0.018098244396206,
+     "p_value": 0.03
+    },
+    "pert_share": 1.0,
+    "chosen_rr": [
+     3.0,
+     3.0,
+     3.0,
+     3.0
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos"
+    ]
+   },
+   {
+    "family": "VOL_EXPANSION",
+    "all_n": 89,
+    "all_exp": 0.08606464068555297,
+    "oos": {
+     "n": 57,
+     "win_rate": 0.3684210526315789,
+     "expectancy_r": 0.2046312752780514,
+     "pf": 1.3263255334998099,
+     "total_r": 11.663982690848929,
+     "max_dd_r": 7.501619675546621,
+     "years_positive": 1.0,
+     "by_year": {
+      "2025": 0.66,
+      "2026": 11.0
+     },
+     "trades_per_week": 0.78
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": -8.841960841829117,
+     "total_p50": 11.599772114439148,
+     "dd_p95": 17.76171809294584,
+     "prob_loss": 0.1865
+    },
+    "rnd": {
+     "ok": true,
+     "real": 0.2046312752780514,
+     "random_mean": 0.044414079555980014,
+     "p_value": 0.2
+    },
+    "pert_share": 1.0,
+    "chosen_rr": [
+     3.0,
+     3.0,
+     3.0,
+     3.0
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "p_random",
+     "mc_p5"
+    ]
+   },
+   {
+    "family": "SESSION",
+    "all_n": 323,
+    "all_exp": 0.0702186106723877,
+    "oos": {
+     "n": 191,
+     "win_rate": 0.32460732984293195,
+     "expectancy_r": 0.1561967917625482,
+     "pf": 1.2267173966457163,
+     "total_r": 29.833587226646703,
+     "max_dd_r": 26.527754663528306,
+     "years_positive": 1.0,
+     "by_year": {
+      "2025": 16.91,
+      "2026": 12.92
+     },
+     "trades_per_week": 2.61
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": -9.739508649301895,
+     "total_p50": 29.38693594212991,
+     "dd_p95": 33.09698050978315,
+     "prob_loss": 0.1065
+    },
+    "rnd": {
+     "ok": true,
+     "real": 0.1561967917625482,
+     "random_mean": 0.01181594997876247,
+     "p_value": 0.105
+    },
+    "pert_share": 1.0,
+    "chosen_rr": [
+     3.0,
+     3.0,
+     3.0,
+     3.0
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "pf",
+     "p_random",
+     "mc_p5"
+    ]
+   },
+   {
+    "family": "MEAN_REVERSION",
+    "all_n": 7,
+    "all_exp": 0.6605112716688951,
+    "oos": {
+     "n": 0
+    },
+    "mc": {
+     "ok": false
+    },
+    "rnd": {
+     "ok": false
+    },
+    "pert_share": 0.0,
+    "chosen_rr": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5",
+     "perturb_share"
+    ]
+   },
+   {
+    "family": "MOMENTUM",
+    "all_n": 95,
+    "all_exp": -0.05045174174367506,
+    "oos": {
+     "n": 57,
+     "win_rate": 0.3333333333333333,
+     "expectancy_r": -0.09351909372787742,
+     "pf": 0.8644731955468252,
+     "total_r": -5.330588342489013,
+     "max_dd_r": 11.107326715046675,
+     "years_positive": 0.0,
+     "by_year": {
+      "2025": -4.47,
+      "2026": -0.86
+     },
+     "trades_per_week": 0.79
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": -21.88270925120935,
+     "total_p50": -5.049455161459008,
+     "dd_p95": 25.201243927069108,
+     "prob_loss": 0.6865
+    },
+    "rnd": {
+     "ok": true,
+     "real": -0.09351909372787742,
+     "random_mean": 0.001715390745375798,
+     "p_value": 0.71
+    },
+    "pert_share": 0.0,
+    "chosen_rr": [
+     2.0,
+     2.0,
+     2.0,
+     2.0
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5",
+     "perturb_share"
+    ]
+   },
+   {
+    "family": "REVERSAL",
+    "all_n": 90,
+    "all_exp": 0.06119107758898824,
+    "oos": {
+     "n": 53,
+     "win_rate": 0.4528301886792453,
+     "expectancy_r": 0.03236456072868123,
+     "pf": 1.070257620765294,
+     "total_r": 1.715321718620105,
+     "max_dd_r": 5.4363453933152925,
+     "years_positive": 0.5,
+     "by_year": {
+      "2025": 6.34,
+      "2026": -4.62
+     },
+     "trades_per_week": 0.73
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": -10.871471950919231,
+     "total_p50": 1.3541927992650786,
+     "dd_p95": 15.26847714004845,
+     "prob_loss": 0.4265
+    },
+    "rnd": {
+     "ok": true,
+     "real": 0.03236456072868123,
+     "random_mean": 0.01868016852527623,
+     "p_value": 0.475
+    },
+    "pert_share": 1.0,
+    "chosen_rr": [
+     2.0,
+     2.0,
+     2.0,
+     1.5
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5"
+    ]
+   },
+   {
+    "family": "VWAP",
+    "all_n": 199,
+    "all_exp": -0.26451378452159124,
+    "oos": {
+     "n": 120,
+     "win_rate": 0.20833333333333334,
+     "expectancy_r": -0.2964177895363736,
+     "pf": 0.643267675195059,
+     "total_r": -35.57013474436483,
+     "max_dd_r": 46.5801551888203,
+     "years_positive": 0.5,
+     "by_year": {
+      "2025": 2.91,
+      "2026": -38.48
+     },
+     "trades_per_week": 1.64
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": -63.974654919536825,
+     "total_p50": -36.986207317307404,
+     "dd_p95": 67.14110564756622,
+     "prob_loss": 0.971
+    },
+    "rnd": {
+     "ok": true,
+     "real": -0.2964177895363736,
+     "random_mean": 0.019663800338051828,
+     "p_value": 0.99
+    },
+    "pert_share": 0.0,
+    "chosen_rr": [
+     3.0,
+     3.0,
+     3.0,
+     3.0
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5",
+     "perturb_share"
+    ]
+   },
+   {
+    "family": "FVG",
+    "all_n": 36,
+    "all_exp": 0.04259666583802006,
+    "oos": {
+     "n": 20,
+     "win_rate": 0.4,
+     "expectancy_r": 0.20625728552316702,
+     "pf": 1.3539074595320577,
+     "total_r": 4.12514571046334,
+     "max_dd_r": 6.05127824059726,
+     "years_positive": 0.5,
+     "by_year": {
+      "2025": 5.7,
+      "2026": -1.57
+     },
+     "trades_per_week": 0.31
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": -7.21287154361038,
+     "total_p50": 4.426878109977924,
+     "dd_p95": 10.442771729296064,
+     "prob_loss": 0.2795
+    },
+    "rnd": {
+     "ok": true,
+     "real": 0.20625728552316702,
+     "random_mean": 0.045155550214940596,
+     "p_value": 0.315
+    },
+    "pert_share": 1.0,
+    "chosen_rr": [
+     3.0,
+     3.0,
+     3.0,
+     3.0
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "years_positive",
+     "p_random",
+     "mc_p5"
+    ]
+   },
+   {
+    "family": "ORDER_BLOCK",
+    "all_n": 18,
+    "all_exp": 0.2590054470000044,
+    "oos": {
+     "n": 0
+    },
+    "mc": {
+     "ok": false
+    },
+    "rnd": {
+     "ok": false
+    },
+    "pert_share": 0.0,
+    "chosen_rr": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5",
+     "perturb_share"
+    ]
+   },
+   {
+    "family": "BREAKER",
+    "all_n": 12,
+    "all_exp": -0.27506000868232855,
+    "oos": {
+     "n": 0
+    },
+    "mc": {
+     "ok": false
+    },
+    "rnd": {
+     "ok": false
+    },
+    "pert_share": 0.0,
+    "chosen_rr": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5",
+     "perturb_share"
+    ]
+   },
+   {
+    "family": "MACRO_EVENT",
+    "all_n": 0,
+    "all_exp": null,
+    "oos": {
+     "n": 0
+    },
+    "mc": {
+     "ok": false
+    },
+    "rnd": {
+     "ok": false
+    },
+    "pert_share": 0.0,
+    "chosen_rr": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5",
+     "perturb_share"
+    ]
+   },
+   {
+    "family": "INTERMARKET",
+    "all_n": 32,
+    "all_exp": -0.14571653205771773,
+    "oos": {
+     "n": 11,
+     "win_rate": 0.36363636363636365,
+     "expectancy_r": -0.1090415176469356,
+     "pf": 0.8304035404816248,
+     "total_r": -1.1994566941162916,
+     "max_dd_r": 4.158479003903587,
+     "years_positive": 0.0,
+     "by_year": {
+      "2026": -1.2
+     },
+     "trades_per_week": 0.36
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": -6.258686102250962,
+     "total_p50": -1.2043614283444577,
+     "dd_p95": 8.092522866005801,
+     "prob_loss": 0.632
+    },
+    "rnd": {
+     "ok": true,
+     "real": -0.1090415176469356,
+     "random_mean": -0.05628923422243479,
+     "p_value": 0.475
+    },
+    "pert_share": 0.25,
+    "chosen_rr": [
+     null,
+     null,
+     1.5,
+     1.5
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5",
+     "perturb_share"
+    ]
+   }
+  ],
+  "ablation": {
+   "A_tecnica": {
+    "n": 427,
+    "win_rate": 0.3981264637002342,
+    "expectancy_r": 0.12362824142825743,
+    "pf": 1.207346612633397,
+    "total_r": 52.78925908986592,
+    "max_dd_r": 25.559758388090245,
+    "years_positive": 1.0,
+    "by_year": {
+     "2025": 40.65,
+     "2026": 12.14
+    },
+    "trades_per_week": 5.8
+   },
+   "B_tecnica+regime+HTF": {
+    "n": 442,
+    "win_rate": 0.3936651583710407,
+    "expectancy_r": 0.12330533400890942,
+    "pf": 1.2036649510455184,
+    "total_r": 54.500957631937965,
+    "max_dd_r": 27.22576063400033,
+    "years_positive": 1.0,
+    "by_year": {
+     "2025": 31.55,
+     "2026": 22.95
+    },
+    "trades_per_week": 6.01
+   },
+   "C_B+intermarket": {
+    "n": 453,
+    "win_rate": 0.39072847682119205,
+    "expectancy_r": 0.09811567124448224,
+    "pf": 1.1599913815856278,
+    "total_r": 44.446399073750456,
+    "max_dd_r": 31.154208742739282,
+    "years_positive": 1.0,
+    "by_year": {
+     "2025": 22.48,
+     "2026": 21.97
+    },
+    "trades_per_week": 6.16
+   }
+  }
+ },
+ {
+  "tf": "1d",
+  "bars": 6592,
+  "first": "2000-08-30 04:00:00+00:00",
+  "last": "2026-12-04 05:00:00+00:00",
+  "rows": [
+   {
+    "family": "BREAKOUT",
+    "all_n": 119,
+    "all_exp": 0.3099723293289091,
+    "oos": {
+     "n": 64,
+     "win_rate": 0.359375,
+     "expectancy_r": 0.2062499790905029,
+     "pf": 1.3120425430213887,
+     "total_r": 13.199998661792186,
+     "max_dd_r": 13.414918040404157,
+     "years_positive": 0.6666666666666666,
+     "by_year": {
+      "2012": 0.16,
+      "2013": 1.08,
+      "2014": 0.28,
+      "2015": -0.22,
+      "2016": -5.05,
+      "2017": -3.49,
+      "2018": 4.94,
+      "2019": 3.19,
+      "2020": 2.09,
+      "2021": -4.03,
+      "2022": -0.09,
+      "2023": 2.07,
+      "2024": 3.97,
+      "2025": 7.36,
+      "2026": 0.95
+     },
+     "trades_per_week": 0.08
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": -11.266612190885516,
+     "total_p50": 12.214459625481831,
+     "dd_p95": 21.067871147752882,
+     "prob_loss": 0.208
+    },
+    "rnd": {
+     "ok": true,
+     "real": 0.2062499790905029,
+     "random_mean": 0.08863929540633947,
+     "p_value": 0.265
+    },
+    "pert_share": 1.0,
+    "chosen_rr": [
+     3.0,
+     3.0,
+     3.0,
+     3.0
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "years_positive",
+     "p_random",
+     "mc_p5"
+    ]
+   },
+   {
+    "family": "BREAKOUT_RETEST",
+    "all_n": 140,
+    "all_exp": -0.025113820130350493,
+    "oos": {
+     "n": 89,
+     "win_rate": 0.3146067415730337,
+     "expectancy_r": -0.04278977308769955,
+     "pf": 0.9378421229684825,
+     "total_r": -3.80828980480526,
+     "max_dd_r": 12.68926042492029,
+     "years_positive": 0.3125,
+     "by_year": {
+      "2011": -0.89,
+      "2012": -1.42,
+      "2013": -4.01,
+      "2014": -0.1,
+      "2015": -3.16,
+      "2016": 8.03,
+      "2017": -9.36,
+      "2018": 7.09,
+      "2019": 0.1,
+      "2020": 0.47,
+      "2021": -1.08,
+      "2022": -2.03,
+      "2023": -1.75,
+      "2024": -1.91,
+      "2025": 6.33,
+      "2026": -0.14
+     },
+     "trades_per_week": 0.11
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": -28.009785109328252,
+     "total_p50": -4.6988030536993906,
+     "dd_p95": 33.78771742707199,
+     "prob_loss": 0.626
+    },
+    "rnd": {
+     "ok": true,
+     "real": -0.04278977308769955,
+     "random_mean": 0.07921682902156692,
+     "p_value": 0.7
+    },
+    "pert_share": 0.0,
+    "chosen_rr": [
+     3.0,
+     3.0,
+     3.0,
+     3.0
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5",
+     "perturb_share"
+    ]
+   },
+   {
+    "family": "SWEEP_RECLAIM",
+    "all_n": 281,
+    "all_exp": 0.03739218867326086,
+    "oos": {
+     "n": 165,
+     "win_rate": 0.3090909090909091,
+     "expectancy_r": 0.08166544166838874,
+     "pf": 1.116966919473979,
+     "total_r": 13.474797875284143,
+     "max_dd_r": 23.50485625517871,
+     "years_positive": 0.3125,
+     "by_year": {
+      "2011": 0.56,
+      "2012": -5.52,
+      "2013": -5.17,
+      "2014": -0.18,
+      "2015": -1.31,
+      "2016": 18.7,
+      "2017": -5.59,
+      "2018": 12.73,
+      "2019": 5.56,
+      "2020": -5.34,
+      "2021": -3.59,
+      "2022": -2.89,
+      "2023": -9.89,
+      "2024": 24.07,
+      "2025": -6.27,
+      "2026": -2.39
+     },
+     "trades_per_week": 0.21
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": -32.639190126740836,
+     "total_p50": 12.011132888687664,
+     "dd_p95": 46.10057442924904,
+     "prob_loss": 0.334
+    },
+    "rnd": {
+     "ok": true,
+     "real": 0.08166544166838874,
+     "random_mean": -0.04578377873978326,
+     "p_value": 0.375
+    },
+    "pert_share": 0.7777777777777778,
+    "chosen_rr": [
+     1.5,
+     3.0,
+     3.0,
+     3.0
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5"
+    ]
+   },
+   {
+    "family": "TREND_PULLBACK",
+    "all_n": 114,
+    "all_exp": 0.02197785856393475,
+    "oos": {
+     "n": 81,
+     "win_rate": 0.3950617283950617,
+     "expectancy_r": 0.11007886860703484,
+     "pf": 1.2033286723954686,
+     "total_r": 8.916388357169822,
+     "max_dd_r": 11.233029297723778,
+     "years_positive": 0.5,
+     "by_year": {
+      "2011": -1.0,
+      "2012": -4.02,
+      "2013": 6.02,
+      "2014": -5.13,
+      "2015": -0.5,
+      "2016": 2.84,
+      "2017": -3.04,
+      "2018": -2.15,
+      "2019": 2.26,
+      "2020": 1.79,
+      "2021": -3.97,
+      "2022": 0.14,
+      "2023": -0.54,
+      "2024": 4.7,
+      "2025": 11.03,
+      "2026": 0.49
+     },
+     "trades_per_week": 0.1
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": -12.674838700402224,
+     "total_p50": 8.095402939203417,
+     "dd_p95": 20.80696338914283,
+     "prob_loss": 0.27
+    },
+    "rnd": {
+     "ok": true,
+     "real": 0.11007886860703484,
+     "random_mean": 0.08121362665291626,
+     "p_value": 0.45
+    },
+    "pert_share": 0.6666666666666666,
+    "chosen_rr": [
+     3.0,
+     3.0,
+     3.0,
+     3.0
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5",
+     "perturb_share"
+    ]
+   },
+   {
+    "family": "TREND_CONTINUATION",
+    "all_n": 55,
+    "all_exp": -0.029284474997385075,
+    "oos": {
+     "n": 37,
+     "win_rate": 0.4594594594594595,
+     "expectancy_r": 0.11209640419612914,
+     "pf": 1.2434137327589074,
+     "total_r": 4.147566955256778,
+     "max_dd_r": 5.905092040500674,
+     "years_positive": 0.5,
+     "by_year": {
+      "2012": -2.01,
+      "2013": -0.4,
+      "2014": 1.36,
+      "2015": -1.74,
+      "2016": -1.08,
+      "2018": -1.67,
+      "2019": 2.43,
+      "2020": 1.37,
+      "2021": -2.01,
+      "2022": 1.6,
+      "2023": -1.58,
+      "2024": 2.51,
+      "2025": 5.08,
+      "2026": 0.29
+     },
+     "trades_per_week": 0.05
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": -7.027641843219172,
+     "total_p50": 4.063454834383561,
+     "dd_p95": 10.690307545733743,
+     "prob_loss": 0.285
+    },
+    "rnd": {
+     "ok": true,
+     "real": 0.11209640419612914,
+     "random_mean": 0.030507232888844476,
+     "p_value": 0.295
+    },
+    "pert_share": 1.0,
+    "chosen_rr": [
+     2.0,
+     1.5,
+     1.5,
+     1.5
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5"
+    ]
+   },
+   {
+    "family": "RANGE",
+    "all_n": 26,
+    "all_exp": 0.05398290403023577,
+    "oos": {
+     "n": 8,
+     "win_rate": 0.25,
+     "expectancy_r": -0.5688719599282588,
+     "pf": 0.24892768870543408,
+     "total_r": -4.55097567942607,
+     "max_dd_r": 4.729846981493638,
+     "years_positive": 0.2,
+     "by_year": {
+      "2020": -0.83,
+      "2022": -2.03,
+      "2023": -1.01,
+      "2024": 1.33,
+      "2025": -2.02
+     },
+     "trades_per_week": 0.03
+    },
+    "mc": {
+     "ok": false
+    },
+    "rnd": {
+     "ok": false
+    },
+    "pert_share": 0.0,
+    "chosen_rr": [
+     null,
+     null,
+     1.5,
+     1.5
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5",
+     "perturb_share"
+    ]
+   },
+   {
+    "family": "FAILED_BREAKOUT",
+    "all_n": 75,
+    "all_exp": -0.10953886692292276,
+    "oos": {
+     "n": 56,
+     "win_rate": 0.32142857142857145,
+     "expectancy_r": -0.12254061262063276,
+     "pf": 0.8187995309216827,
+     "total_r": -6.862274306755435,
+     "max_dd_r": 15.12095675531467,
+     "years_positive": 0.5,
+     "by_year": {
+      "2011": 2.99,
+      "2012": 0.83,
+      "2013": 1.42,
+      "2014": -2.07,
+      "2015": 0.16,
+      "2016": -1.16,
+      "2017": -0.84,
+      "2018": -4.83,
+      "2019": 0.38,
+      "2020": 0.72,
+      "2021": -3.31,
+      "2022": -2.5,
+      "2023": 2.71,
+      "2024": 1.65,
+      "2025": -2.0,
+      "2026": -1.0
+     },
+     "trades_per_week": 0.07
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": -24.149694604703555,
+     "total_p50": -6.935189667981549,
+     "dd_p95": 27.400046855889514,
+     "prob_loss": 0.7365
+    },
+    "rnd": {
+     "ok": true,
+     "real": -0.12254061262063276,
+     "random_mean": 0.10484870720699903,
+     "p_value": 0.785
+    },
+    "pert_share": 0.0,
+    "chosen_rr": [
+     3.0,
+     3.0,
+     3.0,
+     3.0
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5",
+     "perturb_share"
+    ]
+   },
+   {
+    "family": "VOL_EXPANSION",
+    "all_n": 63,
+    "all_exp": -0.14042345521656246,
+    "oos": {
+     "n": 36,
+     "win_rate": 0.4444444444444444,
+     "expectancy_r": 0.056164760470618184,
+     "pf": 1.0969003237770587,
+     "total_r": 2.0219313769422547,
+     "max_dd_r": 7.945194620930053,
+     "years_positive": 0.5,
+     "by_year": {
+      "2012": 2.09,
+      "2013": 1.02,
+      "2014": -0.57,
+      "2015": -1.06,
+      "2016": -1.81,
+      "2017": -1.82,
+      "2018": -0.22,
+      "2019": -0.8,
+      "2020": 0.4,
+      "2021": 0.58,
+      "2022": -1.01,
+      "2023": 2.63,
+      "2024": 1.71,
+      "2026": 0.87
+     },
+     "trades_per_week": 0.05
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": -10.855488626056033,
+     "total_p50": 1.6896234041880989,
+     "dd_p95": 14.351540487325657,
+     "prob_loss": 0.43
+    },
+    "rnd": {
+     "ok": true,
+     "real": 0.056164760470618184,
+     "random_mean": 0.05175059349364958,
+     "p_value": 0.48
+    },
+    "pert_share": 0.6666666666666666,
+    "chosen_rr": [
+     2.0,
+     2.0,
+     1.5,
+     1.5
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5",
+     "perturb_share"
+    ]
+   },
+   {
+    "family": "SESSION",
+    "all_n": 0,
+    "all_exp": null,
+    "oos": {
+     "n": 0
+    },
+    "mc": {
+     "ok": false
+    },
+    "rnd": {
+     "ok": false
+    },
+    "pert_share": 0.0,
+    "chosen_rr": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5",
+     "perturb_share"
+    ]
+   },
+   {
+    "family": "MEAN_REVERSION",
+    "all_n": 4,
+    "all_exp": -1.0216410805229286,
+    "oos": {
+     "n": 0
+    },
+    "mc": {
+     "ok": false
+    },
+    "rnd": {
+     "ok": false
+    },
+    "pert_share": 0.0,
+    "chosen_rr": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5",
+     "perturb_share"
+    ]
+   },
+   {
+    "family": "MOMENTUM",
+    "all_n": 35,
+    "all_exp": -0.30062918362973323,
+    "oos": {
+     "n": 18,
+     "win_rate": 0.2222222222222222,
+     "expectancy_r": -0.4415049457903221,
+     "pf": 0.44777863208049373,
+     "total_r": -7.947089024225798,
+     "max_dd_r": 7.9470890242258,
+     "years_positive": 0.3076923076923077,
+     "by_year": {
+      "2011": -1.01,
+      "2012": -1.13,
+      "2013": -1.17,
+      "2014": -1.01,
+      "2015": 0.84,
+      "2016": 0.91,
+      "2017": -2.02,
+      "2019": 2.14,
+      "2021": -2.01,
+      "2022": -2.01,
+      "2023": 0.53,
+      "2024": -1.0,
+      "2025": -1.0
+     },
+     "trades_per_week": 0.02
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": -15.509024181262292,
+     "total_p50": -8.10472926959246,
+     "dd_p95": 15.72587676724568,
+     "prob_loss": 0.954
+    },
+    "rnd": {
+     "ok": true,
+     "real": -0.4415049457903221,
+     "random_mean": 0.06342511383146894,
+     "p_value": 0.95
+    },
+    "pert_share": 0.0,
+    "chosen_rr": [
+     3.0,
+     1.5,
+     1.5,
+     1.5
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5",
+     "perturb_share"
+    ]
+   },
+   {
+    "family": "REVERSAL",
+    "all_n": 65,
+    "all_exp": -0.22934162689223586,
+    "oos": {
+     "n": 34,
+     "win_rate": 0.3235294117647059,
+     "expectancy_r": -0.3086004933227405,
+     "pf": 0.4052243403666561,
+     "total_r": -10.492416772973176,
+     "max_dd_r": 12.218083583162825,
+     "years_positive": 0.3125,
+     "by_year": {
+      "2011": 0.57,
+      "2012": 0.1,
+      "2013": -1.72,
+      "2014": -0.86,
+      "2015": 0.79,
+      "2016": -2.41,
+      "2017": -0.4,
+      "2018": -3.06,
+      "2019": -1.23,
+      "2020": -1.0,
+      "2021": 0.87,
+      "2022": -0.64,
+      "2023": -1.0,
+      "2024": -1.0,
+      "2025": -0.54,
+      "2026": 1.06
+     },
+     "trades_per_week": 0.04
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": -18.040876717763254,
+     "total_p50": -10.528473048733083,
+     "dd_p95": 18.542936834832357,
+     "prob_loss": 0.985
+    },
+    "rnd": {
+     "ok": true,
+     "real": -0.3086004933227405,
+     "random_mean": 0.04319936702025183,
+     "p_value": 0.97
+    },
+    "pert_share": 0.0,
+    "chosen_rr": [
+     3.0,
+     3.0,
+     1.5,
+     1.5
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5",
+     "perturb_share"
+    ]
+   },
+   {
+    "family": "VWAP",
+    "all_n": 0,
+    "all_exp": null,
+    "oos": {
+     "n": 0
+    },
+    "mc": {
+     "ok": false
+    },
+    "rnd": {
+     "ok": false
+    },
+    "pert_share": 0.0,
+    "chosen_rr": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5",
+     "perturb_share"
+    ]
+   },
+   {
+    "family": "FVG",
+    "all_n": 86,
+    "all_exp": 0.1236970764362332,
+    "oos": {
+     "n": 38,
+     "win_rate": 0.3684210526315789,
+     "expectancy_r": -0.016212696834465527,
+     "pf": 0.9731650626927606,
+     "total_r": -0.61608247970969,
+     "max_dd_r": 7.9582932728200335,
+     "years_positive": 0.4375,
+     "by_year": {
+      "2011": 0.14,
+      "2012": -2.44,
+      "2013": 1.9,
+      "2014": -1.34,
+      "2015": 1.47,
+      "2016": -1.15,
+      "2017": -4.13,
+      "2018": 2.2,
+      "2019": -2.54,
+      "2020": -0.18,
+      "2021": -1.0,
+      "2022": 3.43,
+      "2023": -1.01,
+      "2024": 3.05,
+      "2025": 2.01,
+      "2026": -1.0
+     },
+     "trades_per_week": 0.05
+    },
+    "mc": {
+     "ok": true,
+     "total_p5": -14.653963465117549,
+     "total_p50": -1.0399422377319172,
+     "dd_p95": 17.48755560565373,
+     "prob_loss": 0.546
+    },
+    "rnd": {
+     "ok": true,
+     "real": -0.016212696834465527,
+     "random_mean": 0.07381311569528798,
+     "p_value": 0.54
+    },
+    "pert_share": 0.8888888888888888,
+    "chosen_rr": [
+     3.0,
+     2.0,
+     2.0,
+     2.0
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5"
+    ]
+   },
+   {
+    "family": "ORDER_BLOCK",
+    "all_n": 9,
+    "all_exp": -1.1092198795964323,
+    "oos": {
+     "n": 0
+    },
+    "mc": {
+     "ok": false
+    },
+    "rnd": {
+     "ok": false
+    },
+    "pert_share": 0.0,
+    "chosen_rr": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5",
+     "perturb_share"
+    ]
+   },
+   {
+    "family": "BREAKER",
+    "all_n": 8,
+    "all_exp": -0.0006992888772806571,
+    "oos": {
+     "n": 0
+    },
+    "mc": {
+     "ok": false
+    },
+    "rnd": {
+     "ok": false
+    },
+    "pert_share": 0.0,
+    "chosen_rr": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5",
+     "perturb_share"
+    ]
+   },
+   {
+    "family": "MACRO_EVENT",
+    "all_n": 0,
+    "all_exp": null,
+    "oos": {
+     "n": 0
+    },
+    "mc": {
+     "ok": false
+    },
+    "rnd": {
+     "ok": false
+    },
+    "pert_share": 0.0,
+    "chosen_rr": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "expectancy_r",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5",
+     "perturb_share"
+    ]
+   },
+   {
+    "family": "INTERMARKET",
+    "all_n": 22,
+    "all_exp": -0.24014567774247364,
+    "oos": {
+     "n": 7,
+     "win_rate": 0.42857142857142855,
+     "expectancy_r": 0.10587701887969121,
+     "pf": 1.1815122773212698,
+     "total_r": 0.7411391321578384,
+     "max_dd_r": 2.060098691113243,
+     "years_positive": 0.5,
+     "by_year": {
+      "2015": 0.74,
+      "2018": -1.06,
+      "2020": -1.0,
+      "2021": 1.76,
+      "2024": -1.01,
+      "2025": 1.3
+     },
+     "trades_per_week": 0.01
+    },
+    "mc": {
+     "ok": false
+    },
+    "rnd": {
+     "ok": false
+    },
+    "pert_share": 0.0,
+    "chosen_rr": [
+     2.0,
+     2.0,
+     2.0,
+     2.0
+    ],
+    "gate": false,
+    "failed": [
+     "n_oos",
+     "pf",
+     "years_positive",
+     "p_random",
+     "mc_p5",
+     "perturb_share"
+    ]
+   }
+  ],
+  "ablation": {
+   "A_tecnica": {
+    "n": 260,
+    "win_rate": 0.34615384615384615,
+    "expectancy_r": -0.021779468672328817,
+    "pf": 0.9659745639516805,
+    "total_r": -5.662661854805492,
+    "max_dd_r": 27.49425306004954,
+    "years_positive": 0.5,
+    "by_year": {
+     "2011": 5.6,
+     "2012": -8.85,
+     "2013": -2.01,
+     "2014": 1.98,
+     "2015": -6.88,
+     "2016": 5.34,
+     "2017": -11.36,
+     "2018": 5.27,
+     "2019": 3.66,
+     "2020": -0.89,
+     "2021": -1.98,
+     "2022": 1.06,
+     "2023": -9.71,
+     "2024": 13.53,
+     "2025": 4.42,
+     "2026": -4.83
+    },
+    "trades_per_week": 0.33
+   },
+   "B_tecnica+regime+HTF": {
+    "n": 259,
+    "win_rate": 0.3474903474903475,
+    "expectancy_r": -0.018321544188822078,
+    "pf": 0.9712354571684552,
+    "total_r": -4.745279944904918,
+    "max_dd_r": 24.46745647683385,
+    "years_positive": 0.5,
+    "by_year": {
+     "2011": 5.6,
+     "2012": -8.85,
+     "2013": -2.01,
+     "2014": 1.98,
+     "2015": -9.3,
+     "2016": 6.35,
+     "2017": -5.81,
+     "2018": 5.27,
+     "2019": 3.66,
+     "2020": -0.89,
+     "2021": -5.2,
+     "2022": 1.06,
+     "2023": -9.71,
+     "2024": 13.53,
+     "2025": 4.42,
+     "2026": -4.83
+    },
+    "trades_per_week": 0.33
+   },
+   "C_B+intermarket": {
+    "n": 283,
+    "win_rate": 0.3462897526501767,
+    "expectancy_r": -0.05396956213978237,
+    "pf": 0.9174916918796917,
+    "total_r": -15.27338608555841,
+    "max_dd_r": 27.751938973295413,
+    "years_positive": 0.3125,
+    "by_year": {
+     "2011": 5.6,
+     "2012": -6.39,
+     "2013": -3.62,
+     "2014": -1.89,
+     "2015": -0.77,
+     "2016": 9.41,
+     "2017": -13.33,
+     "2018": 11.99,
+     "2019": -0.07,
+     "2020": 1.71,
+     "2021": -5.55,
+     "2022": -2.9,
+     "2023": -12.43,
+     "2024": -1.22,
+     "2025": 6.25,
+     "2026": -2.06
+    },
+    "trades_per_week": 0.36
+   }
+  }
+ }
+]

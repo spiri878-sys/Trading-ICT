@@ -29,7 +29,7 @@ YAHOO = {   # name in the system -> Yahoo symbol
     "GOLD_FUT": "GC=F", "SILVER_FUT": "SI=F", "DXY": "DX-Y.NYB", "EURUSD": "EURUSD=X", "GBPUSD": "GBPUSD=X",
     "USDJPY": "JPY=X", "USDCHF": "CHF=X", "USDCAD": "CAD=X", "AUDUSD": "AUDUSD=X", "NZDUSD": "NZDUSD=X",
     "USDCNH": "CNH=X", "US10Y_IDX": "^TNX", "SPX": "^GSPC", "NDX": "^NDX", "VIX": "^VIX", "WTI": "CL=F",
-    "BRENT": "BZ=F", "COPPER": "HG=F", "XAUUSD_SPOT": "XAUUSD=X",
+    "BRENT": "BZ=F", "COPPER": "HG=F",
 }
 FRED = {"US10Y": "DGS10", "US2Y": "DGS2", "US10Y_REAL": "DFII10", "BREAKEVEN10": "T10YIE"}
 
@@ -48,10 +48,10 @@ class Provenance:
     note: str = ""
 
 
-def _get(url: str, tries: int = 4) -> bytes:
+def _get(url: str, tries: int = 3, headers: dict | None = None) -> bytes:
     for k in range(tries):
         try:
-            with urlopen(Request(url, headers=UA), timeout=30) as r:
+            with urlopen(Request(url, headers=UA if headers is None else headers), timeout=20) as r:
                 return r.read()
         except Exception:                      # network errors / 429: back off, then give up loudly
             if k == tries - 1:
@@ -79,7 +79,8 @@ def yahoo(name: str, interval: str = "1h", rng: str = "730d") -> tuple[pd.DataFr
 
 def fred(name: str) -> tuple[pd.Series, Provenance]:
     sid = FRED[name]
-    raw = _get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}")
+    # FRED stalls requests that claim to be a browser: generic client name
+    raw = _get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}", headers={"User-Agent": "xai-research/1.0"})
     df = pd.read_csv(io.BytesIO(raw))
     df.columns = ["date", "value"]
     s = pd.to_numeric(df["value"], errors="coerce")
