@@ -57,7 +57,7 @@ def main():
     split = int(np.searchsorted(g.index, pd.Timestamp(arg(a, "--split", "2018-01-01"), tz="UTC")))
     fams = [k for k in SE.FAMILIES if k not in ("MACRO_EVENT", "INTERMARKET")]
     study = {}
-    for fam in fams:
+    for fam in ([] if "--no-study" in a else fams):
         m = L.metrics(L.backtest(f, [fam], SE.EngineConfig(), bt, bias, None, 210, split))
         study[fam] = {"n": m.get("n", 0), "exp": round(m.get("expectancy_r", 0) or 0, 3), "pf": m.get("pf")}
         print(fam, study[fam], flush=True)
