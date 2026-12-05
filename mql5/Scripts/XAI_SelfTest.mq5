@@ -1,0 +1,237 @@
+//+------------------------------------------------------------------+
+//| XAI_SelfTest.mq5 - runs in MT5 the SAME test vectors used by the  |
+//| Python reference (pytest). A module is declared working only when |
+//| both pass.                                                         |
+//|                                                                    |
+//| Setup: copy the repository folder tests/xai_vectors/ to            |
+//|   <Data folder>/MQL5/Files/XAI/tests/                              |
+//| (so that MQL5/Files/XAI/tests/risk_cases.csv exists), then drag    |
+//| this script on any chart. Result: Experts log + file               |
+//|   MQL5/Files/XAI/tests/selftest_result.txt                         |
+//+------------------------------------------------------------------+
+#property script_show_inputs
+#property version "3.0"
+
+#include <XAI\Common.mqh>
+#include <XAI\RiskManager.mqh>
+
+input string InpDir = "XAI\\tests\\"; // Cartella dei vettori (dentro MQL5/Files)
+
+int    g_pass = 0, g_fail = 0;
+string g_report = "";
+
+void Check(const string name, const bool ok, const string detail = "")
+  {
+   if(ok) g_pass++; else g_fail++;
+   string line = StringFormat("%s  %s  %s", ok ? "PASS" : "FAIL", name, detail);
+   g_report += line + "\r\n";
+   if(!ok) Print(line);
+  }
+
+//--- CSV with header, ';' separated
+struct CsvTable
+  {
+   string            head[];
+   string            cells[];   // row-major
+   int               cols;
+   int               rows;
+  };
+
+bool CsvLoad(const string file, CsvTable &t)
+  {
+   int h = FileOpen(file, FILE_READ | FILE_CSV | FILE_ANSI | FILE_SHARE_READ, ';');
+   if(h == INVALID_HANDLE) { PrintFormat("cannot open %s (err %d)", file, GetLastError()); return false; }
+   ArrayResize(t.head, 0); ArrayResize(t.cells, 0); t.cols = 0; t.rows = 0;
+   while(!FileIsEnding(h))
+     {
+      string s = FileReadString(h);
+      int n = ArraySize(t.head);
+      ArrayResize(t.head, n + 1); t.head[n] = s;
+      if(FileIsLineEnding(h)) break;
+     }
+   t.cols = ArraySize(t.head);
+   while(!FileIsEnding(h))
+     {
+      string row[];
+      ArrayResize(row, 0);
+      while(true)
+        {
+         string s = FileReadString(h);
+         int n = ArraySize(row);
+         ArrayResize(row, n + 1); row[n] = s;
+         if(FileIsLineEnding(h) || FileIsEnding(h)) break;
+        }
+      if(ArraySize(row) != t.cols) continue;
+      int base = ArraySize(t.cells);
+      ArrayResize(t.cells, base + t.cols);
+      for(int k = 0; k < t.cols; k++) t.cells[base + k] = row[k];
+      t.rows++;
+     }
+   FileClose(h);
+   return t.rows > 0;
+  }
+
+string Cell(const CsvTable &t, const int r, const string col)
+  {
+   for(int k = 0; k < t.cols; k++)
+      if(t.head[k] == col) return t.cells[r * t.cols + k];
+   PrintFormat("missing column %s", col);
+   return "";
+  }
+double CD(const CsvTable &t, const int r, const string col) { return StringToDouble(Cell(t, r, col)); }
+long   CL(const CsvTable &t, const int r, const string col) { return (long)MathRound(StringToDouble(Cell(t, r, col))); }
+bool   CB(const CsvTable &t, const int r, const string col) { return Cell(t, r, col) == "1"; }
+
+//+------------------------------------------------------------------+
+void TestHashVector()
+  {
+   string text;
+   if(!XaiReadFile(InpDir + "hash_vector.txt", false, text)) { Check("hash_vector_file", false, "missing"); return; }
+   string lines[];
+   int n = StringSplit(text, '\n', lines);
+   if(n < 2) { Check("hash_vector_file", false, "bad format"); return; }
+   string canon = lines[0], expect = lines[1];
+   StringTrimRight(canon); StringTrimRight(expect);
+   Check("sha256_of_canonical", XaiSha256(canon) == expect, XaiSha256(canon));
+   string g;
+   XaiDecision d;
+   if(XaiReadFile(InpDir + "decisions\\good.json", false, g))
+     {
+      string code = XaiDecisionParse(g, d);
+      Check("parse_good_json", code == "OK", code);
+      Check("canonical_rebuilt_identical", XaiCanonical(d) == canon, XaiCanonical(d));
+     }
+   else Check("parse_good_json", false, "missing decisions/good.json");
+  }
+
+void TestDecisionCases()
+  {
+   CsvTable t;
+   if(!CsvLoad(InpDir + "decision_cases.csv", t)) { Check("decision_cases.csv", false, "cannot load"); return; }
+   for(int r = 0; r < t.rows; r++)
+     {
+      XaiDecisionCtx c;
+      c.now_utc = CL(t, r, "now_utc");
+      c.symbol = Cell(t, r, "symbol");
+      c.market_price = CD(t, r, "market_price");
+      c.max_entry_dist = CD(t, r, "max_entry_dist");
+      c.max_ttl_sec = CL(t, r, "max_ttl");
+      string seen[];
+      string ids = Cell(t, r, "seen_ids");
+      if(StringLen(ids) > 0) StringSplit(ids, ',', seen);
+      XaiDecision d;
+      string code = XaiReadDecision(InpDir + "decisions\\" + Cell(t, r, "file"), false, c, seen, d);
+      string exp = Cell(t, r, "expected");
+      Check("decision:" + Cell(t, r, "name"), code == exp, "got " + code + " expected " + exp);
+     }
+  }
+
+void TestRiskCases()
+  {
+   CsvTable t;
+   if(!CsvLoad(InpDir + "risk_cases.csv", t)) { Check("risk_cases.csv", false, "cannot load"); return; }
+   for(int r = 0; r < t.rows; r++)
+     {
+      XaiRiskConfig c;
+      c.lot_mode = (Cell(t, r, "lot_mode") == "RISK_PERCENT") ? XAI_RISK_PERCENT : XAI_FIXED_LOT;
+      c.fixed_lot = CD(t, r, "fixed_lot"); c.risk_percent = CD(t, r, "risk_percent");
+      c.max_lot_cap = CD(t, r, "max_lot_cap"); c.max_risk_per_trade_pct = CD(t, r, "max_risk_per_trade_pct");
+      c.daily_loss_pct = CD(t, r, "daily_loss_pct"); c.weekly_loss_pct = CD(t, r, "weekly_loss_pct");
+      c.max_drawdown_pct = CD(t, r, "max_drawdown_pct"); c.max_consec_losses = (int)CL(t, r, "max_consec_losses");
+      c.max_trades_per_day = (int)CL(t, r, "max_trades_per_day"); c.block_foreign_positions = CB(t, r, "block_foreign_positions");
+      c.min_rr = CD(t, r, "min_rr"); c.max_spread_points = CD(t, r, "max_spread_points");
+      c.spread_dyn_mult = CD(t, r, "spread_dyn_mult"); c.max_tick_age_sec = (int)CL(t, r, "max_tick_age_sec");
+      c.cooldown_after_win_min = (int)CL(t, r, "cooldown_after_win_min");
+      c.cooldown_after_loss_min = (int)CL(t, r, "cooldown_after_loss_min");
+      c.min_margin_level_pct = CD(t, r, "min_margin_level_pct"); c.allow_real_account = CB(t, r, "allow_real_account");
+      XaiRiskState st;
+      XaiRiskStateReset(st);
+      st.day_key = CL(t, r, "day_key"); st.week_key = CL(t, r, "week_key");
+      st.day_start_equity = CD(t, r, "day_start_equity"); st.week_start_equity = CD(t, r, "week_start_equity");
+      st.peak_equity = CD(t, r, "peak_equity"); st.consec_losses = (int)CL(t, r, "consec_losses");
+      st.trades_today = (int)CL(t, r, "trades_today"); st.paused_until = CL(t, r, "paused_until");
+      st.last_close_time = CL(t, r, "last_close_time"); st.last_close_loss = CB(t, r, "last_close_loss");
+      st.kill_switch = CB(t, r, "kill_switch");
+      XaiSnapshot s;
+      s.server_time = CL(t, r, "server_time"); s.tick_time = CL(t, r, "tick_time");
+      s.is_real_account = CB(t, r, "is_real_account"); s.trade_allowed = CB(t, r, "trade_allowed");
+      s.equity = CD(t, r, "equity"); s.balance = CD(t, r, "balance"); s.margin_used = CD(t, r, "margin_used");
+      s.free_margin = CD(t, r, "free_margin"); s.bid = CD(t, r, "bid"); s.ask = CD(t, r, "ask");
+      s.point = CD(t, r, "point"); s.spread_median_points = CD(t, r, "spread_median_points");
+      s.stops_level_points = (int)CL(t, r, "stops_level_points"); s.vol_min = CD(t, r, "vol_min");
+      s.vol_max = CD(t, r, "vol_max"); s.vol_step = CD(t, r, "vol_step"); s.loss_per_lot = CD(t, r, "loss_per_lot");
+      s.margin_per_lot = CD(t, r, "margin_per_lot"); s.system_positions = (int)CL(t, r, "system_positions");
+      s.foreign_positions = (int)CL(t, r, "foreign_positions");
+      XaiRequest q;
+      q.side = (int)CL(t, r, "side"); q.sl = CD(t, r, "sl"); q.tp = CD(t, r, "tp");
+      XaiRiskResult res;
+      XaiPreflight(c, st, s, q, res);
+      string exp = Cell(t, r, "expected");
+      bool ok = (res.code == exp);
+      if(ok && exp == "OK") ok = MathAbs(res.lot - CD(t, r, "exp_lot")) < 1e-9;
+      if(ok && c.lot_mode == XAI_FIXED_LOT) ok = (res.lot == 0 || MathAbs(res.lot - c.fixed_lot) < 1e-12);
+      Check("risk:" + Cell(t, r, "name"), ok, StringFormat("got %s lot %.2f expected %s %s", res.code, res.lot, exp, res.detail));
+     }
+  }
+
+//--- the same scenario tests as tests/test_xai_risk.py
+void TestRiskState()
+  {
+   XaiRiskConfig c; XaiRiskDefaults(c);
+   XaiRiskState st; XaiRiskStateReset(st);
+   MqlDateTime m; m.year = 2026; m.mon = 12; m.day = 2; m.hour = 23; m.min = 59; m.sec = 0;
+   long t_wed = (long)StructToTime(m);
+   XaiRollPeriods(st, t_wed, 9900); st.trades_today = 5;
+   XaiRollPeriods(st, t_wed + 30, 9800);
+   Check("state:same_day_no_reset", st.day_start_equity == 9900 && st.trades_today == 5);
+   XaiRollPeriods(st, t_wed + 60, 9800);
+   Check("state:server_midnight_reset", st.day_start_equity == 9800 && st.trades_today == 0 && st.week_start_equity == 9900);
+   m.day = 7; m.hour = 0; m.min = 0;
+   long t_mon = (long)StructToTime(m);
+   XaiRollPeriods(st, t_mon, 9700);
+   Check("state:monday_week_reset", st.week_start_equity == 9700 && XaiWeekKey(t_mon) == t_mon / XAI_DAY);
+
+   XaiRiskState d; XaiRiskStateReset(d);
+   XaiRollPeriods(d, 1796205600, 10000);
+   XaiOnBalanceOperation(d, 5000);
+   Check("state:deposit_not_profit", d.day_start_equity == 15000 && d.peak_equity == 15000);
+
+   XaiRiskState l; XaiRiskStateReset(l);
+   long t = 1796205600;
+   for(int i = 0; i < 3; i++) XaiOnTradeClosed(l, -10, t, c);
+   Check("state:three_losses_pause", l.paused_until == (t / XAI_DAY + 1) * XAI_DAY && l.consec_losses == 0);
+   XaiRiskState w; XaiRiskStateReset(w);
+   XaiOnTradeClosed(w, -10, 1, c); XaiOnTradeClosed(w, -10, 2, c); XaiOnTradeClosed(w, 5, 3, c); XaiOnTradeClosed(w, -10, 4, c);
+   Check("state:win_resets_streak", w.consec_losses == 1 && w.paused_until == 0);
+
+   XaiRiskState k; XaiRiskStateReset(k);
+   XaiTripKill(k, "MAX_DRAWDOWN");
+   Check("state:kill_needs_word", !XaiRearm(k, "ok") && k.kill_switch);
+   Check("state:kill_rearm", XaiRearm(k, "RIARMA") && !k.kill_switch);
+  }
+
+void TestAtomicWrite()
+  {
+   string f = InpDir + "atomic_test.json";
+   bool w = XaiWriteAtomic(f, false, "{\"a\":1}");
+   string back;
+   bool r = XaiReadFile(f, false, back);
+   Check("atomic:write_read", w && r && back == "{\"a\":1}", back);
+   Check("atomic:no_tmp_left", !FileIsExist(f + ".tmp"));
+   FileDelete(f);
+  }
+
+void OnStart()
+  {
+   TestHashVector();
+   TestDecisionCases();
+   TestRiskCases();
+   TestRiskState();
+   TestAtomicWrite();
+   string summary = StringFormat("XAI_SelfTest %s: %d PASS, %d FAIL", XAI_VERSION, g_pass, g_fail);
+   Print(summary);
+   g_report = summary + "\r\n" + g_report;
+   XaiWriteAtomic(InpDir + "selftest_result.txt", false, g_report);
+   if(g_fail > 0) Alert(summary);
+  }
+//+------------------------------------------------------------------+

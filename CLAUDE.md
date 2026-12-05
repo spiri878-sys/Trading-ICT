@@ -1,7 +1,11 @@
 # Passaggio di consegne (leggere per primo)
 
 L'utente scrive in italiano, dal telefono. Vuole risposte dirette e pratiche, senza farlo lavorare: le cose le fai tu.
-Il lavoro attivo è il progetto **calcio** (`football/`). Il progetto trading (oro, `python/`, `mql5/`) è in pausa.
+Due filoni: **calcio** (`football/`) e, dal 05/12/2026, **trading oro V3 "AI Trading Station XAUUSD"** (branch
+`claude/festive-feynman-c6j94e`): analisi, architettura e piano in `docs/v3/` (01 analisi, 02 matrice di verifica,
+03 avvio). Moduli fatti: M1 protocollo (`python/xai/protocol.py` + `mql5/Include/XAI/Common.mqh`), M2 Risk Manager
+(`python/xai/risk.py` + `RiskManager.mqh`), vettori condivisi in `tests/xai_vectors/`, autotest MT5
+`mql5/Scripts/XAI_SelfTest.mq5` (da far girare all'utente). Prossimo: M3 DataQuality.
 Branch di lavoro: `claude/gifted-cannon-3ud35m` (commit e push lì, niente PR se non chiesta). Piano completo:
 `football/PIANO_MACCHINA.md` (punti 0-14): seguilo, piccoli passi, aggiornamento in chat dopo ogni passo.
 
