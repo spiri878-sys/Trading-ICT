@@ -19,6 +19,7 @@
 #include <XAI\Reconciler.mqh>
 #include <XAI\ExecStats.mqh>
 #include <XAI\Commands.mqh>
+#include <XAI\NewsGate.mqh>
 
 input string InpDir = "XAI\\tests\\"; // Cartella dei vettori (dentro MQL5/Files)
 
@@ -321,6 +322,18 @@ void TestCommandCases()
          XaiNextStep(10012, 1, 3, true) == "DONE" && XaiNextStep(10006, 1, 3, false) == "STOP" && XaiNextStep(10004, 3, 3, false) == "STOP");
   }
 
+void TestNewsPhaseCases()
+  {
+   CsvTable t;
+   if(!CsvLoad(InpDir + "news_phase_cases.csv", t)) { Check("news_phase_cases.csv", false, "cannot load"); return; }
+   for(int r = 0; r < t.rows; r++)
+     {
+      // MT5 twin covers the gate phases only (READABLE/FOLLOW_THROUGH are Python context phases -> NONE here)
+      string got = XaiNewsPhaseAt((datetime)CL(t, r, "now"), (datetime)CL(t, r, "event"), 60, 15, 5, 15);
+      Check("news:" + Cell(t, r, "name"), got == Cell(t, r, "expected"), "got " + got);
+     }
+  }
+
 void TestAtomicWrite()
   {
    string f = InpDir + "atomic_test.json";
@@ -342,6 +355,7 @@ void OnStart()
    TestGuardianCases();
    TestReconcileCases();
    TestCommandCases();
+   TestNewsPhaseCases();
    TestAtomicWrite();
    string summary = StringFormat("XAI_SelfTest %s: %d PASS, %d FAIL", XAI_VERSION, g_pass, g_fail);
    Print(summary);

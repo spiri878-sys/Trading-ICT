@@ -24,6 +24,7 @@
 #include <XAI\Reconciler.mqh>
 #include <XAI\ExecStats.mqh>
 #include <XAI\Commands.mqh>
+#include <XAI\NewsGate.mqh>
 
 input group "=== Trading ==="
 input bool              InpEnableTrading      = true;          // EnableTrading (false = solo gestione posizioni)
@@ -72,7 +73,14 @@ input double            InpTrailStartR        = 2.0;           // Trailing da +R
 input double            InpTrailAtrMult       = 1.2;           // Trailing = ATR(14) M15 x
 input int               InpTimeStopBars       = 48;            // Time stop (barre M15, 0 = off)
 input string            InpNewsPolicy         = "BE_BEFORE";   // Notizie con posizione: HOLD / BE_BEFORE / CLOSE_BEFORE
-input string            InpManualSlPolicy     = "RESTORE";     // Stop allargato a mano: RESTORE / ACCEPT
+input string            InpManualSlPolicy     = "RESTORE";
+input group "=== Notizie (calendario MT5, indipendente dal Brain) ==="
+input string            InpNewsCurrencies     = "USD";         // Valute osservate (eventi ad alto impatto)
+input int               InpNewsBeforeMin      = 15;            // Nessun ingresso da X minuti prima
+input int               InpNewsAfterMin       = 5;             // ... a X minuti dopo (fase SHOCK)
+input int               InpNewsStabilMin      = 15;            // Fine fase STABILIZING (min dopo l'evento)
+input bool              InpNewsBlockStabil    = false;         // Blocca ingressi anche in STABILIZING
+input bool              InpNewsRequireCal     = false;         // Calendario non disponibile = nessun ingresso     // Stop allargato a mano: RESTORE / ACCEPT
 
 input group "=== Dashboard / file ==="
 input string            InpCommandSecret      = "";            // Segreto locale dei comandi (vuoto = comandi disattivati)
@@ -95,6 +103,7 @@ int             g_ov_lot_mode = -1, g_ov_max_trades = 0;
 double          g_ov_daily = 0, g_ov_weekly = 0, g_ov_dd = 0, g_ov_trade = 0;
 string          g_disabled = "";       // strategies disabled from the dashboard
 bool            g_news_on = true;
+XaiNewsState    g_news;
 double          g_spreads[];
 datetime        g_last_quote_change = 0;
 double          g_last_bid = 0;
@@ -426,6 +435,12 @@ void HandleDecision()
    if(g_protect_only) { Reject(d, "PROTECT_ONLY", "state inconsistent: manual check needed"); return; }
    string why;
    if(!StrategyAllowed(d.setup, why)) { Reject(d, "STRATEGY_NOT_APPROVED", d.setup + ": " + why); return; }
+   if(g_news_on)
+     {
+      if(!g_news.available && InpNewsRequireCal) { Reject(d, "NEWS_CALENDAR_UNAVAILABLE", ""); return; }
+      if(g_news.phase == "PRE_EVENT" || g_news.phase == "SHOCK" || (InpNewsBlockStabil && g_news.phase == "STABILIZING"))
+        { Reject(d, "NEWS_WINDOW", g_news.phase + " " + g_news.event); return; }
+     }
    string anomaly = g_xs.Anomaly();
    if(anomaly != "") { Reject(d, "EXECUTION_ANOMALY", anomaly); return; }
    XaiQualityConfig qc; XaiQualityDefaults(qc);
@@ -522,15 +537,16 @@ void Guard()
    m.stops_level_points = (int)SymbolInfoInteger(g_sym, SYMBOL_TRADE_STOPS_LEVEL);
    m.freeze_level_points = (int)SymbolInfoInteger(g_sym, SYMBOL_TRADE_FREEZE_LEVEL);
    m.vol_min = SymbolInfoDouble(g_sym, SYMBOL_VOLUME_MIN); m.vol_step = SymbolInfoDouble(g_sym, SYMBOL_VOLUME_STEP);
-   m.swing = 0; m.invalidated = false; m.news_phase = "NONE";
+   m.swing = 0; m.invalidated = false;
+   m.news_phase = (g_news_on && g_news.phase != "PREPARATION") ? g_news.phase : "NONE";    // local calendar, always available
    //--- hints from the Brain, only if fresh (they never widen anything: the Guardian decides)
    string t; XaiJson j;
    if(XaiReadFile(F("guard_hints.json"), true, t) && XaiJsonParse(t, j) == "OK" && (long)TimeGMT() - (long)JN(j, "utc", 0) <= 120)
      {
       m.swing = JN(j, p.side > 0 ? "swing_long" : "swing_short", 0);
       m.invalidated = JN(j, p.side > 0 ? "invalid_long" : "invalid_short", 0) != 0;
-      m.news_phase = g_news_on ? JS(j, "news_phase") : "NONE";
-      if(m.news_phase == "") m.news_phase = "NONE";
+      string hp = g_news_on ? JS(j, "news_phase") : "NONE";
+      if(XaiPhaseRank(hp) > XaiPhaseRank(m.news_phase)) m.news_phase = hp;            // the stricter phase wins
      }
    if(g_ps.unknown_risk) { XaiGuardConfig keep = g_gc; keep.be_at_r = 1e9; keep.partial_at_r = 1e9; keep.trail_start_r = 1e9; keep.time_stop_bars = 0;
                            XaiAction a0[]; XaiGuardManage(keep, p, m, a0); ApplyActions(a0, g_ps.ticket, p.tp); return; }
@@ -670,6 +686,14 @@ void OnTimer()
    if(InpMaxDrawdownPct > 0 && !g_rs.kill_switch && AccountInfoDouble(ACCOUNT_EQUITY) <= g_rs.peak_equity * (1 - g_rc.max_drawdown_pct / 100))
      { XaiTripKill(g_rs, "MAX_DRAWDOWN"); Notify("KILL SWITCH: max drawdown"); }
    ProcessCommands();
+   if(TimeTradeServer() - g_news.refreshed >= 60)
+     {
+      static bool first = true;
+      bool was = g_news.available;
+      XaiNewsRefresh(g_news, InpNewsCurrencies, 60, InpNewsBeforeMin, InpNewsAfterMin, InpNewsStabilMin, true);
+      if(first || was != g_news.available) Event(g_news.available ? "NEWS calendar available" : "NEWS calendar UNAVAILABLE");
+      first = false;
+     }
    if((long)TimeGMT() - g_last_reconcile >= 10) Reconcile();
    Guard();
    if(!g_ps.present) HandleDecision();
