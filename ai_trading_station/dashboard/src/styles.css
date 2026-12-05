@@ -1,0 +1,26 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #0b1220; color: #e5e7eb; }
+body { margin: 0; }
+header { display: flex; gap: 12px; align-items: center; padding: 10px 16px; border-bottom: 1px solid #1f2937; flex-wrap: wrap; }
+h1 { font-size: 18px; margin: 0; }
+.badge { padding: 3px 10px; border-radius: 12px; color: #0b1220; font-weight: 700; }
+.acct { padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+.acct.demo { background: #1e3a8a; } .acct.real { background: #7f1d1d; }
+.err, .neg { color: #f87171; } .pos { color: #4ade80; }
+main { display: grid; grid-template-columns: minmax(260px, 360px) 1fr; gap: 12px; padding: 12px; }
+@media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+.robot { height: 320px; background: radial-gradient(circle at 50% 40%, #16213a, #0b1220); border-radius: 12px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; align-content: start; }
+.panel { background: #111a2e; border: 1px solid #1f2937; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+.panel h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: #93c5fd; }
+.row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 2px 0; }
+.row span { color: #9ca3af; } .row b { font-weight: 600; text-align: right; }
+table { width: 100%; font-size: 12px; border-collapse: collapse; } td { padding: 2px 4px; border-bottom: 1px solid #1f2937; }
+.small { font-size: 12px; } ul { margin: 4px 0; padding-left: 18px; }
+input { background: #0b1220; color: #e5e7eb; border: 1px solid #374151; border-radius: 6px; padding: 6px; width: 100%; box-sizing: border-box; }
+.inline { display: grid; grid-template-columns: 1fr 80px auto; gap: 6px; align-items: center; margin: 6px 0; font-size: 12px; }
+.btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+button { background: #1f2937; color: #e5e7eb; border: 1px solid #374151; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+button.warn { border-color: #f59e0b; } button.danger { background: #7f1d1d; border-color: #dc2626; }
+.note { font-size: 12px; color: #9ca3af; } .msg { font-size: 12px; color: #fde68a; }
+.op { font-size: 12px; margin: 6px 0; }
+.login { max-width: 360px; margin: 15vh auto; display: grid; gap: 10px; }
