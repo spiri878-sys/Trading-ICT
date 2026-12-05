@@ -100,7 +100,54 @@ def best_for(pred, i, f):
     return sorted(cands, key=lambda c: (rank[c["lvl"]], -c["p"]))
 
 
+FINITE = ("STATUS_FULL_TIME", "STATUS_FINAL", "STATUS_FULL_PEN", "STATUS_AET")
+
+
+def esito(fam, giocata, c):
+    """VINTA/PERSA dai conteggi ESPN, None se la statistica manca."""
+    stat, kind, sel = fam.split("|")
+    if stat not in c:
+        return None
+    h, a = c[stat]
+    if kind == "1x2":
+        real = "H" if h > a else "A" if a > h else "D"
+        return "VINTA" if real == sel else "PERSA"
+    v = {"ou_tot": h + a, "ou_home": h, "ou_away": a}[kind]
+    line = float(giocata.rsplit(" ", 1)[1])
+    return "VINTA" if (v > line) == (sel == "over") else "PERSA"
+
+
+def esiti(day):
+    reg = pd.read_csv(REGISTRO, dtype=str).fillna("")
+    sel = reg.index[reg["data"] == day]
+    for i in sel:
+        if reg.at[i, "esito"]:
+            continue
+        try:
+            c = espn.counts(reg.at[i, "campionato"], reg.at[i, "espn"])
+        except Exception as e:  # noqa: BLE001
+            print(f"ESPN non risponde per {reg.at[i, 'partita']}: {e}")
+            continue
+        if c.get("_stato") in FINITE:
+            reg.at[i, "esito"] = esito(reg.at[i, "famiglia"], reg.at[i, "giocata"], c) or ""
+    reg.to_csv(REGISTRO, index=False)
+    d = reg.loc[sel]
+    done = d[d.esito != ""]
+    print(f"# Esiti CECCHINO del {day}\n")
+    for _, r in d.iterrows():
+        print(f"- {r.ora} {r.campionato} {r.partita}: {r.giocata} ({float(r.prob):.0%}, min {r.quota_minima}) -> "
+              f"{r.esito or 'non ancora finita'}")
+    if len(done):
+        w = (done.esito == "VINTA").sum()
+        q = done.quota_minima.astype(float)
+        ut = ((done.esito == "VINTA") * q).sum() - len(done)
+        print(f"\nFinite {len(done)}/{len(d)}: vinte {w} ({w / len(done):.0%}), prevista media "
+              f"{done.prob.astype(float).mean():.0%}. Utile alla quota minima: {ut:+.2f} u.")
+
+
 def main(argv):
+    if "--esiti" in argv:
+        return esiti(next(a for a in argv if a[:2] == "20"))
     day = next((a for a in argv if a[:2] == "20"), str(date.today()))
     only = set(argv[argv.index("--campionati") + 1].split(",")) if "--campionati" in argv else None
     fx, skip = fixtures(day, only)
