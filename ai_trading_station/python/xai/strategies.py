@@ -441,6 +441,42 @@ def s_intermarket(f, i, p):
     return out
 
 
+def s_trend_follow(f, i, p):
+    """Classic trend following on H4 (validated in scripts/trend_follow.py, 2008-2026, every parameter of the grid
+    positive in both 2008-2017 and 2018-2026): close beyond the N-bar channel of the PREVIOUS bars; initial stop
+    k ATR; far target (the exit is the Executor's k-ATR trailing stop, management profile TREND_H4)."""
+    n, k = int(p.get("n", 55)), float(p.get("k", 3.0))
+    if i < n + 1 or not np.isfinite(f.atr[i]):
+        return []
+    hh, ll = f.h[i - n:i].max(), f.l[i - n:i].min()
+    d = 1 if f.c[i] > hh else (-1 if f.c[i] < ll else 0)
+    if not d:
+        return []
+    a = f.atr[i]
+    e = f.c[i]
+    sig = Signal("TREND_FOLLOW_H4", i, d, e, e - d * k * a, e + d * float(p.get("tp_atr", 10.0)) * a,
+                 f"chiusura {'sotto' if d == 1 else 'sopra'} lo stop mobile di {k:g} ATR",
+                 [f"chiusura oltre il {'massimo' if d == 1 else 'minimo'} delle ultime {n} candele H4",
+                  f"stop iniziale {k:g} ATR, poi stop mobile {k:g} ATR (si lascia correre il trend)"])
+    return [sig]
+
+
+def d1_direction(d1_close) -> int:
+    """Daily trend from COMPLETED daily closes: +1 above EMA200 and 20-day return > 0, -1 below and < 0, else 0.
+    On H1, trading only in this direction was the one filter better in BOTH 2008-2017 and 2018-2026
+    (research/trades_1h.csv.gz)."""
+    c = pd.Series(np.asarray(d1_close, dtype=float))
+    if len(c) < 221:
+        return 0
+    e200 = ta.ema(c, 200).iloc[-1]
+    r20 = c.iloc[-1] / c.iloc[-21] - 1
+    if c.iloc[-1] > e200 and r20 > 0:
+        return 1
+    if c.iloc[-1] < e200 and r20 < 0:
+        return -1
+    return 0
+
+
 @dataclass
 class Family:
     name: str
@@ -449,6 +485,7 @@ class Family:
     timeframe: str = "H1/M15"
     params: dict = field(default_factory=dict)
     needs: str = ""            # data dependency (empty = price only)
+    management: str = "STANDARD"   # STANDARD (Guardian defaults) | TREND_H4 (Executor trend profile)
 
 
 ANY = ("*",)
@@ -472,7 +509,9 @@ FAMILIES = {f.name: f for f in [
     Family("BREAKER", s_breaker, ANY),
     Family("MACRO_EVENT", s_macro_event, ANY, "evento", needs="calendario economico storico point-in-time"),
     Family("INTERMARKET", s_intermarket, ANY, needs="serie del driver (DXY) allineata"),
+    Family("TREND_FOLLOW_H4", s_trend_follow, ANY, "H4", {"n": 55, "k": 3.0, "tp_atr": 10.0}, management="TREND_H4"),
 ]}
+STANDARD = [k for k, v in FAMILIES.items() if v.management == "STANDARD"]
 
 # ------------------------------------------------------------------ scoring and merge
 
@@ -512,7 +551,7 @@ class Proposal:
 
 
 def evaluate(f: F, i: int, enabled: list[str], cfg: EngineConfig = EngineConfig(), htf_bias: int = 0,
-             intermarket: str = "") -> Proposal:
+             intermarket: str = "", d1_dir: int | None = None) -> Proposal:
     """Run the enabled families at bar i; merge correlated signals into ONE proposal.
     Same direction -> best score kept, the others become confluence (+3 points each, max +9).
     Opposite directions both above threshold -> WAIT (conflict). Never more than one proposal per bar."""
@@ -530,6 +569,12 @@ def evaluate(f: F, i: int, enabled: list[str], cfg: EngineConfig = EngineConfig(
             cands.append(sg)
     if not cands:
         return Proposal("WAIT", None, ["nessun setup"], [])
+    if d1_dir is not None:                       # only in the direction of the daily trend
+        n0 = len(cands)
+        cands = [c for c in cands if c.direction == d1_dir]
+        if not cands:
+            why = "trend giornaliero assente" if d1_dir == 0 else "setup contro il trend giornaliero"
+            return Proposal("WAIT", None, [f"{why} ({n0} segnali scartati)"], [])
     good = [c for c in cands if c.score >= cfg.min_score]
     if not good:
         return Proposal("WAIT", None, [f"punteggio sotto {cfg.min_score:.0f}"], cands)

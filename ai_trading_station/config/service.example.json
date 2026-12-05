@@ -6,7 +6,7 @@
     "symbol": "XAUUSD",
     "server_time": "NY_CLOSE",
     "digits": 2,
-    "setup_tf": "M15",
+    "setup_tf": "H1",
     "min_score": 60,
     "ai_level": 2,
     "drivers": {
@@ -16,19 +16,25 @@
     },
     "strategies": [
       {
-        "name": "FAILED_BREAKOUT",
-        "stage": "RESEARCH",
-        "quant_only": false
+        "name": "TREND_FOLLOW_H4",
+        "stage": "DEMO",
+        "quant_only": true
       },
       {
-        "name": "BREAKOUT_RETEST",
-        "stage": "RESEARCH",
-        "quant_only": false
+        "name": "VOL_EXPANSION",
+        "stage": "DEMO",
+        "quant_only": true
+      },
+      {
+        "name": "REVERSAL",
+        "stage": "DEMO",
+        "quant_only": true
       }
     ],
     "memory_path": "C:/XAI/market_memory.sqlite",
     "memory_source": "BROKER_MT5",
-    "analog_gate": false
+    "analog_gate": false,
+    "d1_trend_filter": true
   },
   "ai": {
     "enabled": false,

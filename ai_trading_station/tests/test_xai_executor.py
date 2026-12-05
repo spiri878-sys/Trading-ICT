@@ -33,7 +33,10 @@ def test_guardian_vectors(row):
                    row["partial_done"] == "1", row["be_done"] == "1")
     m = G.Market(f("bid"), f("ask"), f("point"), f("atr"), i("stops_level_points"), i("freeze_level_points"),
                  f("vol_min"), f("vol_step"), f("swing"), row["invalidated"] == "1", row["news_phase"])
-    acts = G.manage(G.GuardConfig(news_policy=row["news_policy"]), p, m)
+    c = G.GuardConfig(news_policy=row["news_policy"])
+    if row["profile"] == "TREND_H4":
+        c = G.trend_profile(c, 3.0)
+    acts = G.manage(c, p, m)
     assert fmt(acts) == row["expected"]
     for a in acts:                                   # invariant: the stop never moves against the position
         if a["type"] == "MODIFY_SL" and p.sl > 0:

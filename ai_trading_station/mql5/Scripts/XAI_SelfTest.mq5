@@ -260,6 +260,7 @@ void TestGuardianCases()
    for(int r = 0; r < t.rows; r++)
      {
       XaiGuardConfig c; XaiGuardDefaults(c); c.news_policy = Cell(t, r, "news_policy");
+      if(Cell(t, r, "profile") == "TREND_H4") { XaiGuardConfig b = c; XaiGuardTrendProfile(b, 3.0, c); }
       XaiGuardPos p;
       p.side = (int)CL(t, r, "side"); p.entry = CD(t, r, "entry"); p.sl = CD(t, r, "sl"); p.tp = CD(t, r, "tp");
       p.volume = CD(t, r, "volume"); p.initial_sl = CD(t, r, "initial_sl"); p.bars_open = (int)CL(t, r, "bars_open");

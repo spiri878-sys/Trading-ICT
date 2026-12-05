@@ -63,7 +63,7 @@ def main():
     a = sys.argv[1:]
     tf = arg(a, "--tf", "1h")
     costs = L.Costs(spread=0.12, slippage=0.05, commission=0.07) if arg(a, "--costs") == "vantage" else L.Costs()
-    fams = [k for k in SE.FAMILIES if k not in ("MACRO_EVENT", "INTERMARKET")]
+    fams = [k for k in SE.STANDARD if k not in ("MACRO_EVENT", "INTERMARKET")]
     with Pool(int(arg(a, "--procs", "2")), initializer=init, initargs=(arg(a, "--csv"), tf, costs)) as p:
         rows = [r for part in p.map(run, fams) for r in part]
     df = pd.DataFrame(rows)

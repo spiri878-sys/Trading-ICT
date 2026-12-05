@@ -15,6 +15,7 @@ superato i criteri di validazione: in demo il sistema osserva e registra finché
 | `docs/02_MATRICE_VERIFICA.md` | requisito → prova → stato; criteri di promozione |
 | `docs/03_AVVIO_E_COLLAUDO.md` | installazione, avvio, collaudo MT5 e demo |
 | `docs/05_VERIFICA_PRICE_ACTION_MEMORIA.md` | price action in tempo reale e memoria storica: verifica prima/dopo |
+| `docs/07_STRATEGIA_TREND_E_FILTRO_D1.md` | **cosa funziona sui dati veri**: trend following H4 + solo a favore del trend giornaliero |
 | `research/RISULTATI_LAB.md` | risultati del laboratorio su dati reali (generato) |
 | `research/MEMORIA.md` | casi archiviati nella memoria storica (generato da `scripts/build_memory.py`) |
 

@@ -88,7 +88,7 @@ def update(con, df: pd.DataFrame, source: str, symbol: str, tf: str, families: l
     _check_source(source)
     if df.empty:
         return {"new_bars": 0, "cases": 0, "events": 0, "resolved_later": 0}
-    families = families or [k for k in SE.FAMILIES if not SE.FAMILIES[k].needs]
+    families = families or [k for k in SE.STANDARD if not SE.FAMILIES[k].needs]
     lt = last_time(con, source, symbol, tf)
     first_new = 0 if lt is None else int(np.searchsorted(_secs(df.index), lt, side="right"))
     # unresolved cases inside df: their bars must be in the window

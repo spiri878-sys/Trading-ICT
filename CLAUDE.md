@@ -10,7 +10,10 @@ di contesto, pannello dashboard; fonti BROKER_MT5 e COMEX_FUTURES mai mescolate;
 laboratorio non lo valida). Al 05/12/2026 tutti i moduli M1-M12 sono scritti (335 test Python ok, dashboard ok); MQL5 mai compilato (va fatto sul VPS dell'utente); nessuna strategia
 supera i criteri (migliore FAILED_BREAKOUT H1). Fase 1 V2 fatta (docs/06). Fase 2: kit `ai_trading_station/vps_kit/` (ESEGUI_FASE2.bat, PDF
 FASE2_REPORT_VANTAGE_MT5.pdf) consegnato; l'utente NON ha un VPS: lo esegue sul suo PC Windows. Si attende il suo
-ZIP dei risultati; nessuna fase nuova senza sua approvazione esplicita. Mai trading automatico in queste fasi.
+ZIP dei risultati; nessuna fase nuova senza sua approvazione esplicita. Dopo i test su dati veri (storico 2008-26 + export M1 Vantage, orologio
+NY_CLOSE confermato) l'utente ha lasciato a me la scelta: docs/07 = trend following H4 (robusto 12/12) + entrate H1
+solo col trend D1 (VOL_EXPANSION, REVERSAL), profilo Executor TREND_H4; rischio 3xATR H4 ~110$ a 0,01 lotti supera
+InpMaxRiskPerTradePct 0,5% sotto ~22k$: decide l'utente. Mai trading automatico in queste fasi.
 Branch di lavoro: `claude/gifted-cannon-3ud35m` (commit e push lì, niente PR se non chiesta). Piano completo:
 `football/PIANO_MACCHINA.md` (punti 0-14): seguilo, piccoli passi, aggiornamento in chat dopo ogni passo.
 

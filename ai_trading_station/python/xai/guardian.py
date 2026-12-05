@@ -61,6 +61,15 @@ class Market:
     news_phase: str = "NONE"  # NONE | PRE_EVENT | SHOCK | STABILIZING
 
 
+def trend_profile(base: GuardConfig, trail_atr_mult: float = 3.0) -> GuardConfig:
+    """TREND_H4 management (trend following H4): no break-even, no partial, no time stop, trailing stop at
+    trail_atr_mult x ATR(14) H4 from the start. Market.atr must be the ATR H4; swing and invalidation hints
+    (M15 structure) are not used. The user's news policy is kept. Twin of XaiGuardTrendProfile."""
+    from dataclasses import replace
+    return replace(base, be_at_r=1e9, partial_at_r=1e9, trail_start_r=0.0, trail_atr_mult=trail_atr_mult,
+                   time_stop_bars=0)
+
+
 def floor_step(x, step):
     return round(math.floor(x / step + 1e-9) * step, 8)
 

@@ -28,6 +28,14 @@ void XaiGuardDefaults(XaiGuardConfig &c)
    c.time_stop_min_r = 0.5; c.news_policy = "BE_BEFORE";
   }
 
+//--- TREND_H4 management: no BE, no partial, no time stop, trailing k x ATR(14) H4 from the start.
+//--- The caller passes the ATR H4 in m.atr and no swing/invalidation hints. Twin of guardian.trend_profile.
+void XaiGuardTrendProfile(const XaiGuardConfig &base, const double trail_atr_mult, XaiGuardConfig &c)
+  {
+   c = base;
+   c.be_at_r = 1e9; c.partial_at_r = 1e9; c.trail_start_r = 0.0; c.trail_atr_mult = trail_atr_mult; c.time_stop_bars = 0;
+  }
+
 struct XaiGuardPos
   {
    int               side;

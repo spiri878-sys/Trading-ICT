@@ -54,21 +54,23 @@ def main():
     g = load(arg(a, "--csv"), tf)
     f = SE.F(g)
     bias = L.htf_bias(g)
+    d1 = L.d1_dir(g) if "--d1-filter" in a else None      # only in the direction of the daily trend
     split = int(np.searchsorted(g.index, pd.Timestamp(arg(a, "--split", "2018-01-01"), tz="UTC")))
-    fams = [k for k in SE.FAMILIES if k not in ("MACRO_EVENT", "INTERMARKET")]
+    fams = [k for k in SE.STANDARD if k not in ("MACRO_EVENT", "INTERMARKET")]
     study = {}
     for fam in ([] if "--no-study" in a else fams):
-        m = L.metrics(L.backtest(f, [fam], SE.EngineConfig(), bt, bias, None, 210, split))
+        m = L.metrics(L.backtest(f, [fam], SE.EngineConfig(), bt, bias, None, 210, split, d1))
         study[fam] = {"n": m.get("n", 0), "exp": round(m.get("expectancy_r", 0) or 0, 3), "pf": m.get("pf")}
         print(fam, study[fam], flush=True)
     chosen = [k for k, v in study.items() if v["n"] >= 30 and v["exp"] > 0]
-    res = {"tf": tf, "split": str(g.index[split]), "costs": costs.__dict__, "study": study, "chosen": chosen}
+    res = {"d1_filter": d1 is not None, "tf": tf, "split": str(g.index[split]), "costs": costs.__dict__, "study": study, "chosen": chosen}
     if chosen:
-        res["chosen_verify"] = summary(L.backtest(f, chosen, SE.EngineConfig(), bt, bias, None, split, f.n - 1))
+        res["chosen_verify"] = summary(L.backtest(f, chosen, SE.EngineConfig(), bt, bias, None, split, f.n - 1, d1))
     man = arg(a, "--manual")
     if man:
         res["manual"] = man.split(",")
-        res["manual_verify"] = summary(L.backtest(f, res["manual"], SE.EngineConfig(), bt, bias, None, split, f.n - 1))
+        res["manual_verify"] = summary(L.backtest(f, res["manual"], SE.EngineConfig(), bt, bias, None, split, f.n - 1, d1))
+        res["manual_study_period"] = summary(L.backtest(f, res["manual"], SE.EngineConfig(), bt, bias, None, 210, split, d1))
     tag = arg(a, "--tag", f"{tf}")
     (OUT / f"portafoglio_{tag}.json").write_text(json.dumps(res, indent=1, default=str))
     print(json.dumps({k: v for k, v in res.items() if k != "study"}, indent=1, default=str))

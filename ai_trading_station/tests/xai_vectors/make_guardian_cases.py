@@ -7,7 +7,8 @@ H = Path(__file__).parent
 G = dict(side=1, entry=2650.00, sl=2640.00, tp=2680.00, volume=0.10, initial_sl=2640.00, bars_open=5,
          partial_done=0, be_done=0, bid=2655.00, ask=2655.20, point=0.01, atr=3.00, stops_level_points=10,
          freeze_level_points=0, vol_min=0.01, vol_step=0.01, swing=0, invalidated=0, news_phase="NONE",
-         news_policy="BE_BEFORE")
+         news_policy="BE_BEFORE", profile="STANDARD")
+T = dict(profile="TREND_H4", atr=8.00)      # TREND_H4: atr = ATR(14) H4, trailing 3 x ATR from the start
 GC = [  # R = 10. bid 2655 = +0.5R
     ("nothing_to_do_at_half_r", {}, ""),
     ("stop_missing_restored", dict(sl=0), "MODIFY_SL:2640.00"),
@@ -30,6 +31,13 @@ GC = [  # R = 10. bid 2655 = +0.5R
     ("news_hold", dict(news_phase="PRE_EVENT", news_policy="HOLD"), ""),
     ("sell_break_even", dict(side=-1, entry=2650.00, sl=2660.00, tp=2620.00, initial_sl=2660.00, bid=2639.80, ask=2640.00), "MODIFY_SL:2649.70"),
     ("sell_trail", dict(side=-1, entry=2650.00, sl=2649.70, tp=2620.00, initial_sl=2660.00, bid=2629.80, ask=2630.00, partial_done=1), "MODIFY_SL:2633.60"),
+    ("trend_trail_from_start", dict(T, bid=2665.00, ask=2665.20), "MODIFY_SL:2641.00"),
+    ("trend_no_be_no_partial", dict(T, bid=2660.00, ask=2660.20), ""),
+    ("trend_no_time_stop", dict(T, bars_open=200, bid=2652.00, ask=2652.20), ""),
+    ("trend_keeps_news_be_before", dict(T, news_phase="PRE_EVENT"), "MODIFY_SL:2650.30"),
+    ("trend_keeps_news_close_before", dict(T, news_phase="PRE_EVENT", news_policy="CLOSE_BEFORE"), "CLOSE:NEWS_CLOSE_BEFORE"),
+    ("trend_sell_trail", dict(T, side=-1, entry=2650.00, sl=2660.00, tp=2570.00, initial_sl=2660.00, bid=2629.80, ask=2630.00), "MODIFY_SL:2654.00"),
+    ("trend_never_widens", dict(T, bid=2665.00, ask=2665.20, sl=2645.00), ""),
 ]
 with open(H / "guardian_cases.csv", "w", newline="") as f:
     w = csv.writer(f, delimiter=";", lineterminator="\r\n")

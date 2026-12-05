@@ -43,7 +43,8 @@ def exec_state(d, **kw):
 
 
 def cfg(**kw):
-    c = B.BrainConfig(strategies=[B.StrategyEntry("TEST", "DEMO", quant_only=False)], ai_level=2)
+    c = B.BrainConfig(strategies=[B.StrategyEntry("TEST", "DEMO", quant_only=False)], ai_level=2,
+                      d1_trend_filter=False)       # the daily-trend filter has its own tests below
     for k, v in kw.items():
         setattr(c, k, v)
     return c
@@ -203,3 +204,60 @@ def test_brain_market_failure_never_blocks(tmp_path, fire, monkeypatch):
     c.strategies = [B.StrategyEntry("TEST", "DEMO", quant_only=True)]
     st = B.Brain(c, Replay(), tmp_path).cycle(NOW)
     assert "error" in st["market"] and st["robot"] == "BUY"
+
+
+def test_d1_direction_needs_both_ema200_and_momentum():
+    up = np.linspace(2000, 2600, 400)
+    assert SE.d1_direction(up) == 1 and SE.d1_direction(up[::-1]) == -1
+    assert SE.d1_direction(up[:150]) == 0                                     # too short: no trend, no trade
+    pull = np.r_[up, np.linspace(2600, 2540, 25)]                             # above EMA200 but 20-day return < 0
+    assert SE.d1_direction(pull) == 0
+
+
+@pytest.mark.parametrize("d1,robot", [(1, "BUY"), (-1, "WAIT"), (0, "WAIT")])
+def test_brain_trades_only_with_the_daily_trend(tmp_path, fire, monkeypatch, d1, robot):
+    exec_state(tmp_path)
+    monkeypatch.setattr(SE, "d1_direction", lambda c: d1)
+    st = B.Brain(cfg(d1_trend_filter=True), Replay(), tmp_path, ai([AGREE, AGREE])).cycle(NOW)
+    assert st["robot"] == robot and st["d1_trend"] == d1
+    if robot == "WAIT":
+        assert "trend giornaliero" in st["reasons"][0] and not (tmp_path / "decision.json").exists()
+
+
+class ReplayH4(Replay):
+    """Last closed H4 bar breaks the 55-bar high; the executable price is that close."""
+    def __init__(self):
+        super().__init__()
+        h4 = self.data["H4"]
+        top = h4["high"].iloc[-56:-1].max()
+        h4.iloc[-1, h4.columns.get_loc("close")] = top + 5
+        h4.iloc[-1, h4.columns.get_loc("high")] = top + 6
+
+    def quote(self):
+        c = self.data["H4"]["close"].iloc[-1]
+        return {"bid": c, "ask": c + 0.2, "time": NOW - 1, "last_change": NOW - 1, "point": 0.01,
+                "spread_median": 20, "market_open": True}
+
+
+def test_trend_follow_h4_decision_once_per_h4_bar(tmp_path):
+    exec_state(tmp_path)
+    c = B.BrainConfig(strategies=[B.StrategyEntry("TREND_FOLLOW_H4", "DEMO", quant_only=True)], ai_level=0,
+                      setup_tf="H1")
+    b = B.Brain(c, ReplayH4(), tmp_path)
+    st = b.cycle(NOW)
+    assert st["robot"] == "BUY", st["reasons"]
+    d = json.loads((tmp_path / "decision.json").read_text())
+    assert d["setup"] == "TREND_FOLLOW_H4" and d["sl"] < d["entry"] < d["tp"]
+    atr = SE.F(b.src.data["H4"]).atr[-1]
+    assert abs((d["entry"] - d["sl"]) - 3 * atr) < 0.5 + 0.25          # 3 ATR stop (entry = ask, +spread)
+    (tmp_path / "decision.json").unlink()
+    b.last_setup_bar = None                                              # new setup bar, same H4 bar
+    assert b.cycle(NOW + 60)["robot"] != "BUY" and not (tmp_path / "decision.json").exists()
+
+
+def test_trend_follow_h4_ignores_an_old_h4_bar_after_restart(tmp_path):
+    exec_state(tmp_path)
+    c = B.BrainConfig(strategies=[B.StrategyEntry("TREND_FOLLOW_H4", "DEMO", quant_only=True)], ai_level=0,
+                      setup_tf="H1")
+    st = B.Brain(c, ReplayH4(), tmp_path).cycle(NOW + 2 * 3600)          # the H4 bar closed 2 hours ago
+    assert st["robot"] != "BUY" and not (tmp_path / "decision.json").exists()

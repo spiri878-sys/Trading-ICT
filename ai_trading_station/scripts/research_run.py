@@ -62,7 +62,7 @@ def study(tf: str, max_hold: int):
     bias = L.htf_bias(g) if tf in ("1h", "15m") else None
     im = L.intermarket_ctx(f) if dx is not None else None
     bt = L.BTConfig(max_hold=max_hold, costs=COSTS[0] or L.Costs())
-    fams = [k for k in SE.FAMILIES]
+    fams = list(SE.STANDARD)          # TREND_FOLLOW_H4 has its own test (scripts/trend_follow.py)
     rows = []
     for fam in fams:
         wf = L.walk_forward(f, [fam], bt, bias, im)

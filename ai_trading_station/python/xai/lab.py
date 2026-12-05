@@ -63,6 +63,17 @@ def htf_bias(df: pd.DataFrame) -> np.ndarray:
     return pd.Series(day, index=df.index).map(b).fillna(0).astype(int).to_numpy()
 
 
+def d1_dir(df: pd.DataFrame) -> np.ndarray:
+    """SE.d1_direction known at each bar: daily closes of COMPLETED days only (day d usable from day d+1)."""
+    d = df["close"].resample("1D").last().dropna()
+    e200 = ta.ema(d, 200)
+    r20 = d / d.shift(20) - 1
+    v = pd.Series(np.where((d > e200) & (r20 > 0), 1, np.where((d < e200) & (r20 < 0), -1, 0)), index=d.index)
+    v.iloc[:220] = 0
+    v = v.shift(1)
+    return pd.Series(df.index.normalize(), index=df.index).map(v).fillna(0).astype(int).to_numpy()
+
+
 def intermarket_ctx(f: SE.F, window: int = 120) -> np.ndarray:
     """Causal context from the driver (DXY): gold and DXY are usually inversely correlated. If DXY is falling over
     the last 24 bars and the rolling correlation is negative -> SUPPORTIVE_BUY, rising -> SUPPORTIVE_SELL."""
@@ -121,8 +132,8 @@ def simulate(f: SE.F, i: int, d: int, sl: float, tp: float, bt: BTConfig = BTCon
 
 
 def backtest(f: SE.F, families: list[str], ecfg: SE.EngineConfig = SE.EngineConfig(), bt: BTConfig = BTConfig(),
-             bias: np.ndarray | None = None, im: np.ndarray | None = None, start: int = 0, end: int | None = None
-             ) -> list[Trade]:
+             bias: np.ndarray | None = None, im: np.ndarray | None = None, start: int = 0, end: int | None = None,
+             d1dir: np.ndarray | None = None) -> list[Trade]:
     end = f.n - 1 if end is None else min(end, f.n - 1)
     trades: list[Trade] = []
     i = max(start, 210)
@@ -133,7 +144,7 @@ def backtest(f: SE.F, families: list[str], ecfg: SE.EngineConfig = SE.EngineConf
             i += 1
             continue
         p = SE.evaluate(f, i, families, ecfg, int(bias[i]) if bias is not None else 0,
-                        im[i] if im is not None else "")
+                        im[i] if im is not None else "", int(d1dir[i]) if d1dir is not None else None)
         if p.action == "WAIT":
             i += 1
             continue

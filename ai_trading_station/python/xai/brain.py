@@ -61,6 +61,8 @@ class BrainConfig:
     memory_source: str = "BROKER_MT5"    # live memory = the broker's XAUUSD, never mixed with futures
     memory_bars: int = 20000         # setup-TF bars read for the memory (incremental after the first build)
     analog_gate: bool = False        # True: WAIT when comparable cases are significantly NEGATIVE (CI90 < 0)
+    # validated on 2008-2026 gold history (research/trades_1h.csv.gz, research/trend_following.json)
+    d1_trend_filter: bool = True     # setup-TF entries only in the direction of the daily trend (SE.d1_direction)
 
     @staticmethod
     def load(path: Path) -> "BrainConfig":
@@ -190,6 +192,7 @@ class Brain:
         self.cfg, self.src, self.dir, self.ai = cfg, source, Path(files), adapter
         self.dir.mkdir(parents=True, exist_ok=True)
         self.last_setup_bar = None
+        self.last_h4_bar = None
         self.last = {}
         self.mem = MEM.connect(cfg.memory_path) if cfg.memory_path else None
         self._hist = {"key": None}
@@ -311,8 +314,22 @@ class Brain:
             return self._finish(st, now)
         f = SE.F(df, _driver_on(df, self._drv))
         i = f.n - 1
-        p = SE.evaluate(f, i, enabled, SE.EngineConfig(min_score=self.cfg.min_score), S.bias,
-                        im_ctx if self.cfg.intermarket_in_score else "")
+        d1 = SE.d1_direction(frames["D1"]["close"].to_numpy()) if self.cfg.d1_trend_filter else None
+        st["d1_trend"] = d1
+        std = [n for n in enabled if SE.FAMILIES[n].management == "STANDARD"]
+        p = SE.evaluate(f, i, std, SE.EngineConfig(min_score=self.cfg.min_score), S.bias,
+                        im_ctx if self.cfg.intermarket_in_score else "", d1) if std else \
+            SE.Proposal("WAIT", None, ["nessuna strategia sul timeframe di setup"], [])
+        # trend following on H4: evaluated once, right after each H4 close (never on an old bar after a restart)
+        h4 = frames["H4"]
+        if "TREND_FOLLOW_H4" in enabled and p.action == "WAIT" and h4.index[-1] != self.last_h4_bar:
+            self.last_h4_bar = h4.index[-1]
+            if (h4.index[-1] + pd.Timedelta(hours=4)).timestamp() >= now - 900:
+                f4 = SE.F(h4)
+                p4 = SE.evaluate(f4, f4.n - 1, ["TREND_FOLLOW_H4"],
+                                 SE.EngineConfig(min_score=0, use_regime_filter=False, use_htf_filter=False))
+                if p4.action != "WAIT":
+                    p, f, i, bar_t = p4, f4, f4.n - 1, h4.index[-1]
         rec = {"utc": now, "bar": str(bar_t), "action": p.action, "reasons": p.reasons,
                "candidates": [{"family": c.family, "dir": c.direction, "score": c.score} for c in p.candidates]}
         if p.action == "WAIT":
