@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS series(source TEXT, symbol TEXT, tf TEXT, first_t INT
 CREATE TABLE IF NOT EXISTS cases(id TEXT PRIMARY KEY, source TEXT, symbol TEXT, tf TEXT, t INTEGER, family TEXT,
     dir INTEGER, score REAL, rr REAL, session TEXT, regime TEXT, htf_align INTEGER, trend_align INTEGER,
     {", ".join(f"{k} REAL" for k in FEATS)}, entry REAL, sl REAL, tp REAL, resolved INTEGER, exit_t INTEGER,
-    reason TEXT, r REAL, mfe REAL, mae REAL);
+    reason TEXT, r REAL, mfe REAL, mae REAL, risk_atr REAL, fwd_t INTEGER, fwd_atr REAL);
 CREATE INDEX IF NOT EXISTS ix_cases ON cases(source, symbol, tf, family, dir, t);
 CREATE TABLE IF NOT EXISTS events(source TEXT, symbol TEXT, tf TEXT, t INTEGER, kind TEXT, dir INTEGER, level REAL,
     extra TEXT, PRIMARY KEY(source, symbol, tf, t, kind, dir, level));
@@ -39,11 +39,29 @@ CREATE TABLE IF NOT EXISTS zones(source TEXT, symbol TEXT, asof INTEGER, data TE
 """
 
 
+FWD_BARS = 12        # forward move measured 12 bars after the signal close (direction-free description)
+EXTRA_COLS = {"risk_atr": "REAL", "fwd_t": "INTEGER", "fwd_atr": "REAL"}
+
+
 def connect(path: str | Path) -> sqlite3.Connection:
     con = sqlite3.connect(str(path))
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
+    have = {r["name"] for r in con.execute("PRAGMA table_info(cases)")}
+    for k, t in EXTRA_COLS.items():                      # memory files created by an older version
+        if k not in have:
+            con.execute(f"ALTER TABLE cases ADD COLUMN {k} {t}")
+    con.commit()
     return con
+
+
+def _forward(f, i: int):
+    """(fwd_t, fwd_atr): close FWD_BARS bars after the signal close minus the signal close, in ATR at the signal
+    (positive = price went up). None until those bars exist."""
+    j = i + FWD_BARS
+    if j >= f.n or not f.atr[i] > 0:
+        return None, None
+    return _ts(f.t[j]), float((f.c[j] - f.c[i]) / f.atr[i])
 
 
 def _ts(t) -> int:
@@ -76,9 +94,11 @@ def update(con, df: pd.DataFrame, source: str, symbol: str, tf: str, families: l
     # unresolved cases inside df: their bars must be in the window
     open_rows = con.execute("SELECT * FROM cases WHERE source=? AND symbol=? AND tf=? AND resolved=0",
                             (source, symbol, tf)).fetchall()
+    fwd_rows = con.execute("SELECT id, t FROM cases WHERE source=? AND symbol=? AND tf=? AND (fwd_atr IS NULL OR "
+                           "risk_atr IS NULL)", (source, symbol, tf)).fetchall()
     start_need = first_new
-    if open_rows:
-        t_open = min(r["t"] for r in open_rows)
+    if open_rows or fwd_rows:
+        t_open = min(r["t"] for r in list(open_rows) + list(fwd_rows))
         start_need = min(start_need, int(np.searchsorted(_secs(df.index), t_open)))
     base = max(0, start_need - warmup)
     w = df.iloc[base:]
@@ -98,6 +118,14 @@ def update(con, df: pd.DataFrame, source: str, symbol: str, tf: str, families: l
             con.execute("UPDATE cases SET resolved=1, exit_t=?, reason=?, r=?, mfe=?, mae=? WHERE id=?",
                         (_ts(w.index[j]), reason, rr, mfe, mae, r["id"]))
             resolved_later += 1
+    for r in fwd_rows:                                   # forward move / risk in ATR not known yet
+        i = int(np.searchsorted(_secs(w.index), r["t"]))
+        if i >= f.n or _ts(w.index[i]) != r["t"]:
+            continue
+        ft, fa = _forward(f, i)
+        row = con.execute("SELECT entry, sl FROM cases WHERE id=?", (r["id"],)).fetchone()
+        ra = abs(row["entry"] - row["sl"]) / f.atr[i] if f.atr[i] > 0 else None
+        con.execute("UPDATE cases SET fwd_t=?, fwd_atr=?, risk_atr=? WHERE id=?", (ft, fa, ra, r["id"]))
     # 2. new cases (one open case per family at a time)
     busy = {}
     for row in con.execute("SELECT family, MAX(COALESCE(exit_t, 9e18)) AS e FROM cases WHERE source=? AND symbol=? "
@@ -126,11 +154,12 @@ def update(con, df: pd.DataFrame, source: str, symbol: str, tf: str, families: l
                 cf = H.case_features(f, i, sg.direction, int(bias[i]))
                 cid = f"{source}|{symbol}|{tf}|{ti}|{name}|{sg.direction}"
                 resolved = int(reason != "OPEN")
-                con.execute(f"INSERT OR IGNORE INTO cases VALUES ({','.join('?' * (22 + len(FEATS)))})",
+                ft, fa = _forward(f, i)
+                con.execute(f"INSERT OR IGNORE INTO cases VALUES ({','.join('?' * (25 + len(FEATS)))})",
                             (cid, source, symbol, tf, ti, name, sg.direction, sg.score, sg.rr, sess[i], cf["regime"],
                              cf["htf_align"], cf["trend_align"], *[cf[k] for k in FEATS], entry, sg.sl, sg.tp,
                              resolved, _ts(w.index[j]) if resolved else None, reason, rr if resolved else None,
-                             mfe, mae))
+                             mfe, mae, abs(entry - sg.sl) / f.atr[i] if f.atr[i] > 0 else None, ft, fa))
                 busy[name] = _ts(w.index[j]) if resolved else 9e18
                 n_cases += 1
                 break

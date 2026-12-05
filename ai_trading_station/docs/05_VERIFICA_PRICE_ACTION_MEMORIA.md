@@ -34,7 +34,9 @@ Nessun passaggio al LIVE; tutte le protezioni restano.
 | 9 | Broker prima di tutto, COMEX separato | `memory.SOURCES` BROKER_MT5 / COMEX_FUTURES, mai mescolate (fonte obbligatoria in ogni ricerca); Brain usa `memory_source="BROKER_MT5"`; `scripts/build_memory.py --mt5 XAUUSD` (priorità) / `--comex` | `test_memory_no_overlap_per_family_and_sources_separate` | ok il codice. **Storico del broker MAI scaricato** (serve il VPS): oggi in memoria solo COMEX |
 | 10 | Brain + dashboard | `brain.py` `_market`, `_setup_context`, `_analogs_negative`; config `memory_path`, `memory_source`, `analog_gate` (default OFF, C17); `dashboard/src/Memory.tsx` pannello "HISTORICAL PRICE ACTION & MARKET MEMORY" | 3 test d'integrazione: stato completo, filtro analoghi blocca solo se attivato, guasto dell'analisi non blocca le protezioni; build dashboard + screenshot senza errori | ok |
 
-Totale test Python: **331 passati** (erano 298). Dashboard: build ok, 2 test firma ok.
+| 11 | Pannello "Come l'AI confronta il mercato attuale con il passato" (richiesta successiva) | `analogs.forward`, `by_session`, `by_timeframe`, somiglianza %; `memory.py` colonne `fwd_atr` (movimento dopo 12 barre in ATR), `risk_atr`, `fwd_t`; `brain._watch_analogs` (anche sul miglior candidato scartato); `dashboard/src/Compare.tsx` | numero di configurazioni simili, periodo dell'archivio, somiglianza media e metodo, salite/discese dopo il setup, movimento medio in ATR, MFE/MAE in R e ATR, risultati per sessione e timeframe, affidabilità; **nessuna percentuale sotto 30 casi** | 4 test (movimento verificato a mano, percentuali nascoste sotto 30, movimento nascosto finché non noto, sessioni/timeframe/somiglianza, migrazione di un file memoria vecchio) + screenshot | ok |
+
+Totale test Python: **335 passati** (erano 298). Dashboard: build ok, 2 test firma ok.
 
 ## C. Cosa resta vero (limiti onesti)
 - Tick, candela in formazione e storico del broker: codice pronto, **mai eseguito su MT5 reale**.

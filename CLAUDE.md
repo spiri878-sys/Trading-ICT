@@ -7,7 +7,7 @@ vuole riferimenti ai vecchi lavori trading del repository (`python/`, `mql5/`, `
 Leggere `ai_trading_station/README.md`, `docs/04_RAPPORTO_FINALE.md` e `docs/05_VERIFICA_PRICE_ACTION_MEMORIA.md`
 (price action in tempo reale, sessioni con ora legale, memoria storica SQLite incrementale, casi simili, 11 domande
 di contesto, pannello dashboard; fonti BROKER_MT5 e COMEX_FUTURES mai mescolate; filtro analoghi spento finché il
-laboratorio non lo valida). Al 05/12/2026 tutti i moduli M1-M12 sono scritti (331 test Python ok, dashboard ok); MQL5 mai compilato (va fatto sul VPS dell'utente); nessuna strategia
+laboratorio non lo valida). Al 05/12/2026 tutti i moduli M1-M12 sono scritti (335 test Python ok, dashboard ok); MQL5 mai compilato (va fatto sul VPS dell'utente); nessuna strategia
 supera i criteri (migliore FAILED_BREAKOUT H1). Prossimo: risultati dell'autotest MT5 dall'utente, laboratorio sui
 dati del broker, demo.
 Branch di lavoro: `claude/gifted-cannon-3ud35m` (commit e push lì, niente PR se non chiesta). Piano completo:

@@ -174,6 +174,7 @@ def test_brain_market_memory_and_context(tmp_path, fire):
     assert m["memory"]["series"][0]["source"] == "BROKER_MT5" and m["live"]["rule"].startswith("solo osservazione")
     assert st["robot"] == "BUY"
     assert "analogs" in st["proposal"] and st["proposal"]["analogs"]["source"] == "BROKER_MT5"
+    assert st["analogs"]["subject"].startswith("proposta") and "by_session" in st["analogs"]
     assert len(st["context"]["questions"]) == 11 and st["context"]["explanation"].startswith("Propongo BUY")
     rec = json.loads((tmp_path / "decisions.jsonl").read_text().splitlines()[-1])
     assert rec["context"]["11_invalidazione"]

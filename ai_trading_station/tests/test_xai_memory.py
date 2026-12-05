@@ -165,3 +165,63 @@ def test_context_answers_all_questions():
                  SS.session_stats(fr["H1"]))
     assert len(c["questions"]) == 11 and all(v for v in c["questions"].values())
     assert c["explanation"].startswith("Propongo BUY") and "1990.00" in c["questions"]["11_invalidazione"]
+
+
+# ------------------------------------------------------------------ "confronto con il passato" panel data
+def test_forward_move_known_and_no_percentages_below_30():
+    df = series(3000)
+    con = M.connect(":memory:")
+    M.update(con, df, "COMEX_FUTURES", "X", "H1")
+    c = M.cases(con, "COMEX_FUTURES", "X", "H1")
+    f = SE.F(df)
+    row = c.iloc[5]
+    i = int(np.searchsorted(df.index.as_unit("s").asi8, row["t"]))
+    assert row["fwd_atr"] == pytest.approx((f.c[i + M.FWD_BARS] - f.c[i]) / f.atr[i])
+    assert row["risk_atr"] == pytest.approx(abs(row["entry"] - row["sl"]) / f.atr[i])
+    small = A.forward(c.iloc[:10], 1)
+    assert small["n"] == 10 and small["up"] + small["down"] <= 10 and "up_pct" not in small
+    assert small["reliability"] == "INSUFFICIENTE"
+    big = A.forward(c.iloc[:60], 1)
+    assert big["up_pct"] + big["down_pct"] <= 100
+    assert A.stats(c["r"].to_numpy()[:10])["win_rate_hist"] is None
+
+
+def test_forward_hidden_until_known():
+    df = series(3000)
+    con = M.connect(":memory:")
+    M.update(con, df, "COMEX_FUTURES", "X", "H1")
+    c = M.cases(con, "COMEX_FUTURES", "X", "H1")
+    now = int(c["fwd_t"].iloc[20])
+    assert A.forward(c, 1, now)["n"] == int((c["fwd_t"] < now).sum())
+
+
+def test_compare_similarity_sessions_timeframes():
+    df = series(5000)
+    con = M.connect(":memory:")
+    M.update(con, df, "BROKER_MT5", "XAUUSD", "H1")
+    M.update(con, df.resample("4h").agg({"open": "first", "high": "max", "low": "min", "close": "last"}).dropna(),
+             "BROKER_MT5", "XAUUSD", "H4")
+    c = M.cases(con, "BROKER_MT5", "XAUUSD", "H1")
+    row = c.iloc[-1]
+    cur = {k: row[k] for k in M.FEATS} | {"family": row["family"], "dir": int(row["dir"]), "session": row["session"],
+                                          "regime": row["regime"], "htf_align": int(row["htf_align"]),
+                                          "trend_align": int(row["trend_align"])}
+    out = A.compare(con, "BROKER_MT5", "XAUUSD", "H1", cur, int(row["t"]) + 3600)
+    assert set(out["by_timeframe"]) == {"H1", "H4"} and out["archive"]["tf"] == "H1"
+    assert sum(v["n"] for v in out["by_session"].values()) == out["visual"]["n"]
+    assert "somiglianza %" in out["similarity_method"]
+    if out["comparable"]["n"]:
+        lo, hi = out["comparable"]["similarity_range_pct"]
+        assert 0 <= lo <= hi <= 100
+
+
+def test_old_memory_file_is_migrated(tmp_path):
+    import sqlite3
+    p = tmp_path / "old.db"
+    con = sqlite3.connect(p)
+    con.executescript(M.SCHEMA.replace(", risk_atr REAL, fwd_t INTEGER, fwd_atr REAL", ""))
+    con.close()
+    con = M.connect(p)
+    assert {"risk_atr", "fwd_t", "fwd_atr"} <= {r["name"] for r in con.execute("PRAGMA table_info(cases)")}
+    M.update(con, series(2500), "BROKER_MT5", "XAUUSD", "H1")
+    assert M.cases(con, "BROKER_MT5", "XAUUSD", "H1")["fwd_atr"].notna().any()

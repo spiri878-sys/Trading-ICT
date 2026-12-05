@@ -277,6 +277,7 @@ class Brain:
         rec = {"utc": now, "bar": str(bar_t), "action": p.action, "reasons": p.reasons,
                "candidates": [{"family": c.family, "dir": c.direction, "score": c.score} for c in p.candidates]}
         if p.action == "WAIT":
+            self._watch_analogs(f, i, p, S, st, now)
             st.update(robot="WAIT", reasons=p.reasons)
             self._audit(rec)
             return self._finish(st, now)
@@ -388,6 +389,20 @@ class Brain:
         except Exception as e:                               # noqa: BLE001
             st["market"] = {"error": f"{type(e).__name__}: {e}"}
 
+    def _watch_analogs(self, f, i, p, S, st, now):
+        """WAIT with candidates below the threshold: show anyway how the best candidate compares with the past
+        (dashboard only; it changes nothing in the decision)."""
+        if self.mem is None or not p.candidates:
+            return
+        c = max(p.candidates, key=lambda x: x.score)
+        try:
+            cur = {**HI.case_features(f, i, c.direction, S.bias), "family": c.family, "dir": c.direction,
+                   "session": SS.primary(f.t[i])}
+            an = AN.compare(self.mem, self.cfg.memory_source, self.cfg.symbol, self.cfg.setup_tf, cur, now)
+            st["analogs"] = {**an, "subject": f"candidato scartato {c.family} punteggio {c.score:.0f}"}
+        except Exception as e:                               # noqa: BLE001
+            st["analogs"] = {"error": f"{type(e).__name__}: {e}"}
+
     def _setup_context(self, f, i, sig, S, st, now):
         """Before a BUY/SELL: comparable historical cases (memory of the broker data) + the 11 context answers."""
         an = None
@@ -397,6 +412,7 @@ class Brain:
                        "session": SS.primary(f.t[i])}
                 an = AN.compare(self.mem, self.cfg.memory_source, self.cfg.symbol, self.cfg.setup_tf, cur, now)
                 st["proposal"]["analogs"] = an
+                st["analogs"] = {**an, "subject": f"proposta {sig.family}"}
         except Exception as e:                               # noqa: BLE001
             st["proposal"]["analogs"] = {"error": f"{type(e).__name__}: {e}"}
         if self._hist.get("analysis") is not None:
