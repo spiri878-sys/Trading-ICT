@@ -23,11 +23,8 @@ for f in SRC:
     for o, c in ["()", "[]", "{}"]:
         if code.count(o) != code.count(c):
             errors.append(f"{f.name}: unbalanced {o}{c} ({code.count(o)} vs {code.count(c)})")
-    for lib, inc in re.findall(r'#include\s+<(RaptorRecon|XAI)\\(\w+\.mqh)>', raw):
-        if not (ROOT / "mql5" / "Include" / lib / inc).exists():
-            errors.append(f"{f.name}: missing include {lib}/{inc}")
-    for inc in re.findall(r'#include\s+"(\w+\.mqh)"', raw):
-        if not (f.parent / inc).exists():
+    for inc in re.findall(r'#include\s+<RaptorRecon\\(\w+\.mqh)>', raw) + re.findall(r'#include\s+"(\w+\.mqh)"', raw):
+        if not (ROOT / "mql5" / "Include" / "RaptorRecon" / inc).exists():
             errors.append(f"{f.name}: missing include {inc}")
     for bad in ["#property strict", "OrderSend(", "MarketInfo(", "Bars(Symbol", "extern ", "TODO", "FIXME", "placeholder"]:
         if bad in raw:

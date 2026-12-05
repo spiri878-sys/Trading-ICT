@@ -20,6 +20,9 @@ def build(row):
                 continue
             v = row[f.name]
             t = f.type if isinstance(f.type, str) else f.type.__name__
+            if f.name in ("symbol", "symbol_alias", "lot_mode"):
+                out[f.name] = v
+                continue
             out[f.name] = (v == "1") if t == "bool" else int(float(v)) if t == "int" else float(v) if t == "float" else v
         return cls(**out)
     return conv(R.RiskConfig), conv(R.RiskState), conv(R.Snapshot), conv(R.Request)

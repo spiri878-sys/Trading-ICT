@@ -6,7 +6,7 @@
 #ifndef XAI_COMMON_MQH
 #define XAI_COMMON_MQH
 
-#define XAI_VERSION        "3.0.0-m2"
+#define XAI_VERSION        "0.3.0"
 #define XAI_SCHEMA         "xai.decision"
 #define XAI_SCHEMA_VER     1
 #define XAI_FUTURE_TOL     5

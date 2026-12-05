@@ -12,7 +12,7 @@ BASE = dict(
     lot_mode="FIXED_LOT", fixed_lot=0.01, risk_percent=0.25, max_lot_cap=0.10, max_risk_per_trade_pct=0.5,
     daily_loss_pct=1.0, weekly_loss_pct=3.0, max_drawdown_pct=5.0, max_consec_losses=3, max_trades_per_day=5,
     block_foreign_positions=1, min_rr=1.5, max_spread_points=50, spread_dyn_mult=3.0, max_tick_age_sec=10,
-    cooldown_after_win_min=0, cooldown_after_loss_min=15, min_margin_level_pct=300, allow_real_account=0,
+    cooldown_after_win_min=0, cooldown_after_loss_min=15, min_margin_level_pct=300, allow_real_account=0, symbol_alias="",
     # state
     day_key=DAY, week_key=WEEK, day_start_equity=10000, week_start_equity=10000, peak_equity=10000,
     consec_losses=0, trades_today=0, paused_until=0, last_close_time=0, last_close_loss=0, kill_switch=0,
@@ -22,10 +22,18 @@ BASE = dict(
     stops_level_points=10, vol_min=0.01, vol_max=100, vol_step=0.01, loss_per_lot=1007, margin_per_lot=2650,
     system_positions=0, foreign_positions=0,
     # request
-    side=1, sl=2640.20, tp=2665.20,
+    symbol="XAUUSD", side=1, sl=2640.20, tp=2665.20,
 )
 CASES = [  # name, overrides, expected code, expected lot (only checked when OK)
     ("ok_fixed_buy", {}, "OK", 0.01),
+    ("eurusd_never_tradable", dict(symbol="EURUSD"), "SYMBOL_NOT_ALLOWED", 0),
+    ("xagusd_never_tradable", dict(symbol="XAGUSD"), "SYMBOL_NOT_ALLOWED", 0),
+    ("xaueur_never_tradable", dict(symbol="XAUEUR"), "SYMBOL_NOT_ALLOWED", 0),
+    ("symbol_before_kill_switch", dict(symbol="USDJPY", kill_switch=1), "SYMBOL_NOT_ALLOWED", 0),
+    ("broker_suffix_ok", dict(symbol="XAUUSD.m"), "OK", 0.01),
+    ("broker_suffix2_ok", dict(symbol="XAUUSDm"), "OK", 0.01),
+    ("gold_alias_ok", dict(symbol="GOLD", symbol_alias="GOLD"), "OK", 0.01),
+    ("gold_without_alias", dict(symbol="GOLD"), "SYMBOL_NOT_ALLOWED", 0),
     ("kill_switch_on", dict(kill_switch=1), "KILL_SWITCH", 0),
     ("kill_has_priority_over_stale", dict(kill_switch=1, tick_time=T - 100), "KILL_SWITCH", 0),
     ("real_account_blocked", dict(is_real_account=1), "REAL_ACCOUNT_NOT_ALLOWED", 0),

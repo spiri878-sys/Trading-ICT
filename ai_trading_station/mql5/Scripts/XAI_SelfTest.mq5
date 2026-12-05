@@ -14,6 +14,7 @@
 
 #include <XAI\Common.mqh>
 #include <XAI\RiskManager.mqh>
+#include <XAI\DataQuality.mqh>
 
 input string InpDir = "XAI\\tests\\"; // Cartella dei vettori (dentro MQL5/Files)
 
@@ -144,6 +145,7 @@ void TestRiskCases()
       c.cooldown_after_win_min = (int)CL(t, r, "cooldown_after_win_min");
       c.cooldown_after_loss_min = (int)CL(t, r, "cooldown_after_loss_min");
       c.min_margin_level_pct = CD(t, r, "min_margin_level_pct"); c.allow_real_account = CB(t, r, "allow_real_account");
+      c.symbol_alias = Cell(t, r, "symbol_alias");
       XaiRiskState st;
       XaiRiskStateReset(st);
       st.day_key = CL(t, r, "day_key"); st.week_key = CL(t, r, "week_key");
@@ -163,7 +165,7 @@ void TestRiskCases()
       s.margin_per_lot = CD(t, r, "margin_per_lot"); s.system_positions = (int)CL(t, r, "system_positions");
       s.foreign_positions = (int)CL(t, r, "foreign_positions");
       XaiRequest q;
-      q.side = (int)CL(t, r, "side"); q.sl = CD(t, r, "sl"); q.tp = CD(t, r, "tp");
+      q.symbol = Cell(t, r, "symbol"); q.side = (int)CL(t, r, "side"); q.sl = CD(t, r, "sl"); q.tp = CD(t, r, "tp");
       XaiRiskResult res;
       XaiPreflight(c, st, s, q, res);
       string exp = Cell(t, r, "expected");
@@ -210,6 +212,42 @@ void TestRiskState()
    Check("state:kill_rearm", XaiRearm(k, "RIARMA") && !k.kill_switch);
   }
 
+void TestQualityCases()
+  {
+   CsvTable t;
+   if(!CsvLoad(InpDir + "quality_cases.csv", t)) { Check("quality_cases.csv", false, "cannot load"); return; }
+   XaiQualityConfig c;
+   XaiQualityDefaults(c);
+   for(int r = 0; r < t.rows; r++)
+     {
+      string items[];
+      int n = StringSplit(Cell(t, r, "bars"), '|', items);
+      MqlRates b[];
+      ArrayResize(b, n);
+      for(int i = 0; i < n; i++)
+        {
+         string f[];
+         StringSplit(items[i], ':', f);
+         b[i].time = (datetime)StringToInteger(f[0]);
+         b[i].open = StringToDouble(f[1]); b[i].high = StringToDouble(f[2]);
+         b[i].low = StringToDouble(f[3]); b[i].close = StringToDouble(f[4]);
+        }
+      string rs[];
+      int st = XaiCheckBars(b, (int)CL(t, r, "tf_sec"), CL(t, r, "now"), CB(t, r, "market_open"), c, rs);
+      string got = XaiQualityName(st) + "/" + XaiJoin(rs);
+      string exp = Cell(t, r, "expected") + "/" + Cell(t, r, "reasons");
+      Check("quality:" + Cell(t, r, "name"), got == exp, "got " + got + " expected " + exp);
+     }
+   XaiQualityConfig q; XaiQualityDefaults(q);
+   string rq[];
+   Check("quote:valid", XaiCheckQuote(2650.0, 2650.2, 100, 95, 101, 0.01, 20, true, q, rq) == XAI_Q_VALID);
+   Check("quote:crossed", XaiCheckQuote(2650.0, 2649.9, 100, 95, 101, 0.01, 20, true, q, rq) == XAI_Q_INVALID && XaiJoin(rq) == "CROSSED_QUOTE");
+   Check("quote:stale", XaiCheckQuote(2650.0, 2650.2, 80, 80, 101, 0.01, 20, true, q, rq) == XAI_Q_STALE && XaiJoin(rq) == "STALE_TICK");
+   Check("quote:frozen", XaiCheckQuote(2650.0, 2650.2, 100, -50, 101, 0.01, 20, true, q, rq) == XAI_Q_STALE && XaiJoin(rq) == "FROZEN_QUOTE");
+   Check("quote:spread", XaiCheckQuote(2650.0, 2651.0, 100, 95, 101, 0.01, 20, true, q, rq) == XAI_Q_DEGRADED && XaiJoin(rq) == "SPREAD_ANOMALY");
+   Check("quote:market_closed", XaiCheckQuote(2650.0, 2650.2, 0, 0, 10000, 0.01, 20, false, q, rq) == XAI_Q_VALID);
+  }
+
 void TestAtomicWrite()
   {
    string f = InpDir + "atomic_test.json";
@@ -227,6 +265,7 @@ void OnStart()
    TestDecisionCases();
    TestRiskCases();
    TestRiskState();
+   TestQualityCases();
    TestAtomicWrite();
    string summary = StringFormat("XAI_SelfTest %s: %d PASS, %d FAIL", XAI_VERSION, g_pass, g_fail);
    Print(summary);

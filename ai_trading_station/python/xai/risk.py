@@ -20,6 +20,7 @@ DAY = 86400
 
 # reason codes (shared with mql5/Include/XAI/Common.mqh)
 OK = "OK"
+SYMBOL_NOT_ALLOWED = "SYMBOL_NOT_ALLOWED"
 KILL_SWITCH = "KILL_SWITCH"
 REAL_ACCOUNT_NOT_ALLOWED = "REAL_ACCOUNT_NOT_ALLOWED"
 TRADING_DISABLED = "TRADING_DISABLED"
@@ -71,6 +72,7 @@ class RiskConfig:
     cooldown_after_loss_min: int = 15
     min_margin_level_pct: float = 300.0      # equity / (used + new margin) after the order
     allow_real_account: bool = False
+    symbol_alias: str = ""                   # broker name of gold if it is not XAUUSD+suffix (e.g. "GOLD")
 
 
 @dataclass
@@ -116,6 +118,7 @@ class Snapshot:
 
 @dataclass
 class Request:
+    symbol: str                      # must be XAUUSD (broker suffix allowed): the ONLY tradable instrument
     side: int                        # +1 BUY, -1 SELL
     sl: float
     tp: float
@@ -206,8 +209,19 @@ def rearm(st: RiskState, confirm: str) -> bool:
     return True
 
 
+def is_tradable_symbol(sym: str, alias: str = "") -> bool:
+    """Only gold vs USD can be traded. Accepts broker decorations: XAUUSD, XAUUSDm, XAUUSD.r, xauusd+, #XAUUSD.
+    Every other instrument (EURUSD, XAGUSD, indices, ...) is analysis-only and always rejected."""
+    if alias and sym == alias:
+        return True
+    core = "".join(ch for ch in sym.upper() if ch.isalnum())
+    return core.startswith("XAUUSD") and len(core) - 6 <= 3
+
+
 def preflight(cfg: RiskConfig, st: RiskState, s: Snapshot, r: Request) -> Result:
     """Return OK with the computed lot, or the FIRST failing check. Order is part of the specification."""
+    if not is_tradable_symbol(r.symbol, cfg.symbol_alias):
+        return Result(SYMBOL_NOT_ALLOWED, f"{r.symbol}: only XAUUSD can be traded")
     if st.kill_switch:
         return Result(KILL_SWITCH, st.kill_reason)
     if s.is_real_account and not cfg.allow_real_account:

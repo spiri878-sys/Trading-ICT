@@ -43,6 +43,7 @@ struct XaiRiskConfig
    int               cooldown_after_loss_min;
    double            min_margin_level_pct;
    bool              allow_real_account;
+   string            symbol_alias;   // broker name of gold if not XAUUSD+suffix (e.g. "GOLD")
   };
 
 struct XaiRiskState
@@ -87,6 +88,7 @@ struct XaiSnapshot
 
 struct XaiRequest
   {
+   string            symbol; // the ONLY tradable instrument is XAUUSD (broker suffix allowed)
    int               side;   // +1 BUY, -1 SELL
    double            sl;
    double            tp;
@@ -109,7 +111,7 @@ void XaiRiskDefaults(XaiRiskConfig &c)
    c.max_risk_per_trade_pct = 0.5; c.daily_loss_pct = 1.0; c.weekly_loss_pct = 3.0; c.max_drawdown_pct = 5.0;
    c.max_consec_losses = 3; c.max_trades_per_day = 5; c.block_foreign_positions = true; c.min_rr = 1.5;
    c.max_spread_points = 50; c.spread_dyn_mult = 3.0; c.max_tick_age_sec = 10; c.cooldown_after_win_min = 0;
-   c.cooldown_after_loss_min = 15; c.min_margin_level_pct = 300; c.allow_real_account = false;
+   c.cooldown_after_loss_min = 15; c.min_margin_level_pct = 300; c.allow_real_account = false; c.symbol_alias = "";
   }
 
 void XaiRiskStateReset(XaiRiskState &s)
@@ -172,10 +174,26 @@ void XaiRes(XaiRiskResult &r, const string code, const string detail = "")
    r.code = code; r.detail = detail;
   }
 
+//--- only gold vs USD is tradable: XAUUSD, XAUUSDm, XAUUSD.r, #XAUUSD ... (or the configured alias)
+bool XaiIsTradableSymbol(const string sym, const string alias)
+  {
+   if(alias != "" && sym == alias) return true;
+   string u = sym;
+   StringToUpper(u);
+   string core = "";
+   for(int i = 0; i < StringLen(u); i++)
+     {
+      ushort ch = StringGetCharacter(u, i);
+      if((ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9')) core += ShortToString(ch);
+     }
+   return StringFind(core, "XAUUSD") == 0 && StringLen(core) - 6 <= 3;
+  }
+
 //--- returns the FIRST failing check (order is part of the specification) or OK with the lot
 void XaiPreflight(const XaiRiskConfig &c, const XaiRiskState &st, const XaiSnapshot &s, const XaiRequest &q, XaiRiskResult &r)
   {
    r.code = ""; r.detail = ""; r.lot = 0; r.risk_money = 0; r.risk_pct = 0; r.rr = 0; r.margin = 0;
+   if(!XaiIsTradableSymbol(q.symbol, c.symbol_alias)) { XaiRes(r, "SYMBOL_NOT_ALLOWED", q.symbol + ": only XAUUSD can be traded"); return; }
    if(st.kill_switch) { XaiRes(r, "KILL_SWITCH", st.kill_reason); return; }
    if(s.is_real_account && !c.allow_real_account) { XaiRes(r, "REAL_ACCOUNT_NOT_ALLOWED"); return; }
    if(!s.trade_allowed) { XaiRes(r, "TRADING_DISABLED"); return; }
