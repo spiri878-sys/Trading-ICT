@@ -47,7 +47,9 @@ string Num(const bool has, const double v) { return has ? DoubleToString(v, 4) :
 void ExportCalendarRange(const int h, const datetime from, const datetime to, const string country, const bool only_high)
 {
    MqlCalendarValue values[];
-   int n = CalendarValueHistory(values, from, to, country == "" ? NULL : country, NULL);
+   int n = 0;
+   if(country == "") n = CalendarValueHistory(values, from, to);
+   else              n = CalendarValueHistory(values, from, to, country);
    for(int i = 0; i < n; i++)
    {
       MqlCalendarEvent ev;
@@ -209,7 +211,7 @@ void DrawPanel()
    }
    ObjectDelete(0, PAI_PFX + "wait");
    long upd = StringToInteger(Get(k, v, "aggiornato"));
-   bool alive = (long)TimeLocal() - upd < 120 || MathAbs((long)TimeGMT() - upd) < 120;
+   bool alive = MathAbs((long)TimeGMT() - upd) < 120;
    Label(PAI_PFX + "alive", x0 + 14, y, alive ? "AI collegata" : "AI NON collegata da piu' di 2 minuti", alive ? clrLime : clrRed, 9);
    Label(PAI_PFX + "mkt", x0 + 200, y, "mercato " + Get(k, v, "mercato") + "   budget AI " + Get(k, v, "budget_ai"), dim, 9);
    y += 22;
