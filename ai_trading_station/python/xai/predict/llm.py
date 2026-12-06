@@ -32,6 +32,7 @@ class Provider:
     disabled: str = ""
     extra: dict = field(default_factory=dict)   # extra request fields (e.g. shorter "thinking"), dropped if refused
     max_out: int = 4096                         # Groq counts prompt + max_tokens against its per-minute limit
+    fixed: list = field(default_factory=list)   # models to use when the service does not list them
 
 
 DEFAULTS = [
@@ -42,13 +43,23 @@ DEFAULTS = [
     Provider("mistral", "https://api.mistral.ai/v1", "MISTRAL_API_KEY",
              [r"mistral-large-latest", r"mistral-medium-latest", r"magistral-medium-latest", r"mistral-small-latest"], 900,
              extra={"response_format": {"type": "json_object"}}),
+    Provider("cerebras", "https://api.cerebras.ai/v1", "CEREBRAS_API_KEY",
+             [r"gpt-oss-120b", r"glm", r"qwen.*", r"llama-3\.3-70b", r"llama"], 900),
+    Provider("sambanova", "https://api.sambanova.ai/v1", "SAMBANOVA_API_KEY",
+             [r"gpt-oss-120b", r"glm-5", r"gemma-4-31b", r"minimax", r"deepseek", r"llama-3\.3-70b"], 400),
+    Provider("nvidia", "https://integrate.api.nvidia.com/v1", "NVIDIA_API_KEY",
+             [r"kimi-k\d", r"mistral-large", r"nemotron-3-ultra", r"glm-5", r"nemotron-3\.5-super", r"deepseek",
+              r"llama-3\.3-70b", r"gpt-oss-120b"], 400),
     Provider("gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY",
              [r"gemini-[\d.]+-flash$", r"gemini-flash-latest", r"gemini-[\d.]+-flash(?!.*(tts|image|live|audio))",
               r"gemini-[\d.]+-flash-lite"], 200, vision=True, extra={"reasoning_effort": "low"}),
+    Provider("github", "https://models.github.ai/inference", "GITHUB_MODELS_TOKEN",
+             [r"gpt-4\.1$", r"gpt-4\.1-mini", r"gpt-4o"], 40, vision=True,
+             fixed=["openai/gpt-4.1", "openai/gpt-4.1-mini"]),
     Provider("openrouter", "https://openrouter.ai/api/v1", "OPENROUTER_API_KEY",
-             [r":free$"], 45),
-    Provider("cerebras", "https://api.cerebras.ai/v1", "CEREBRAS_API_KEY",
-             [r"gpt-oss-120b", r"llama-3\.3-70b", r"qwen.*", r"llama"], 900),
+             [r"nemotron-3-ultra.*:free$", r"deepseek.*:free$", r"qwen3.*:free$", r"llama-3\.3-70b.*:free$",
+              r"gpt-oss-120b.*:free$", r"nemotron-3\.5-super.*:free$", r"gemma-4-31b.*:free$", r"glm.*:free$",
+              r"kimi.*:free$"], 45),
     Provider("ollama", "http://127.0.0.1:11434/v1", None, [r".*"], 100000),
 ]
 EXCLUDE = re.compile(r"(embed|whisper|tts|guard|vision-only|audio|image-gen|imagen|veo|aqa|moderation|distil)", re.I)
@@ -179,7 +190,7 @@ class Chain:
                 rx = re.compile(pat, re.I)
                 hits = sorted([i for i in ids if rx.search(i) and i not in chosen], reverse=True)
                 chosen += hits[:3]
-            p.models = chosen[:6]
+            p.models = chosen[:6] or list(p.fixed)
             self.log.append(f"{p.name}: {len(p.models)} modelli")
 
     def status(self) -> list[dict]:

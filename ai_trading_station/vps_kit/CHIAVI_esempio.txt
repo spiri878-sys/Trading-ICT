@@ -1,9 +1,10 @@
-# CHIAVI delle AI gratuite per XAUUSD PREDICT AI
-# 1) Copia questo file e rinominalo CHIAVI.txt (stessa cartella di AVVIA_PREDICT_AI.bat)
-# 2) Incolla le tue chiavi dopo il segno = (senza spazi, senza virgolette)
-# 3) Bastano Groq + Gemini; le altre sono riserve. Il file resta solo sul tuo PC.
+# CHIAVI delle AI gratuite per XAUUSD PREDICT AI (solo sul tuo PC, mai condividerle)
+# Incolla ogni chiave dopo il suo = (niente spazi, niente virgolette). Bastano 2; piu' ne metti, meno si blocca.
 GROQ_API_KEY=
 GEMINI_API_KEY=
+MISTRAL_API_KEY=
+SAMBANOVA_API_KEY=
+NVIDIA_API_KEY=
 OPENROUTER_API_KEY=
 CEREBRAS_API_KEY=
-MISTRAL_API_KEY=
+GITHUB_MODELS_TOKEN=

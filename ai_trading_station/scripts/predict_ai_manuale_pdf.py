@@ -43,14 +43,16 @@ SEZIONI = [
         "server del broker: resta anche se il PC si spegne.",
     ]),
     ("3. Le AI gratuite (le chiavi)", [
-        "Groq: decide (veloce). Mistral: avvocato del diavolo (un'altra famiglia di AI). Gemini: riserva e 'occhi' "
-        "(legge la foto del grafico). Cerebras e OpenRouter: riserve facoltative. Ollama sul PC: ultima riserva.",
+        "A cosa servono: le notizie, il calendario, i prezzi e le altre coppie il bot li raccoglie da solo, gratis. "
+        "L'AI e' il cervello: legge tutto il fascicolo come un trader e decide BUY/SELL/ATTENDI col perche', gestisce "
+        "il trade, prevede i dati, scrive le lezioni e il manuale.",
+        "Ordine: Groq (decide, veloce) > Mistral > Cerebras > SambaNova > NVIDIA > Gemini > GitHub > OpenRouter > "
+        "Ollama sul PC. L'avvocato del diavolo e' sempre un'AI diversa da quella che ha deciso.",
         "Se un'AI e' lenta, intasata o ha finito le richieste del giorno, il bot passa alla successiva in pochi "
-        "secondi e la rimette in pausa per qualche minuto. Con poche richieste rimaste ragiona in modo piu' breve. "
-        "Se nessuna AI risponde, non apre niente (non tira a caso).",
-        "Mistral: la chiave e' giusta ma va attivato il piano gratuito 'Experiment' su console.mistral.ai (Billing / "
-        "piani, verifica col telefono). Finche' non lo attivi il bot lo salta da solo.",
-        "Cerebras: alla schermata dei crediti scegli 'Limited Credits' (gratis, senza carta) > Continue > API Keys.",
+        "secondi e la rimette in pausa per qualche minuto. Se nessuna risponde non apre niente e riprova dopo.",
+        "Chiavi gia' dentro: Groq e Gemini (funzionano), Mistral (attiva il piano gratuito Experiment). Scorte "
+        "consigliate, tutte gratis: SambaNova, NVIDIA, OpenRouter, Cerebras (scegli 'Limited Credits'), GitHub Models. "
+        "Come crearle: guida LEGGIMI_PREDICT_AI.md. Si aggiungono nel file CHIAVI.txt.",
     ]),
     ("4. Cosa fa durante la giornata", [
         "Si sveglia: a ogni chiusura M15, alla rottura del massimo/minimo di ieri, su uno scatto M1, 15-25 minuti "

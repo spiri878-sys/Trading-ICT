@@ -16,17 +16,19 @@ Sono gratis, senza carta di credito. **Non mandarle a nessuno (nemmeno in chat)*
 2. Premi **Get API key** > **Create API key** (se chiede un progetto, "Create API key in new project").
 3. Copia la chiave (inizia con `AIza`).
 
-**OpenRouter (riserva, facoltativa)**
-1. openrouter.ai > Sign in con Google > in alto a destra il tuo profilo > **Keys** > **Create Key**.
-2. Copia la chiave (inizia con `sk-or-`). Usiamo solo i modelli gratuiti: non serve ricaricare credito.
-
-**Cerebras (consigliata: velocissima, 1 milione di parole al giorno gratis)**
-1. cloud.cerebras.ai > accedi con Google > alla schermata dei crediti scegli **Limited Credits** (gratis, senza carta) > Continue > **API Keys** > **Generate API Key**.
-2. Copia la chiave (inizia con `csk-`).
-
-**Mistral (consigliata: grande riserva gratuita)**
-1. console.mistral.ai > Sign up (Google va bene) > **attiva il piano gratuito Experiment** (Billing / piani, chiede il numero di telefono per un codice). Senza il piano la chiave esiste ma Mistral risponde 'serve un abbonamento' e il bot lo salta.
-2. **API Keys** > **Create new key** > copia la chiave.
+**Scorte in più (gratis, consigliate almeno 2: se Gemini o Groq si bloccano il bot passa a queste)**
+- **SambaNova**: cloud.sambanova.ai > accedi (Google va bene) > **API Keys** > **Create API Key** > copia.
+- **NVIDIA**: build.nvidia.com > **Login** (crea l'account con la tua email) > in alto **Get API Key** (o apri un modello e
+  premi "Get API Key") > **Generate Key** > copia la chiave che inizia con `nvapi-`.
+- **OpenRouter**: openrouter.ai > Sign in con Google > il tuo profilo in alto a destra > **Keys** > **Create Key** > copia
+  (inizia con `sk-or-`). Usa solo i modelli gratuiti: non serve ricaricare credito.
+- **Cerebras**: cloud.cerebras.ai > accedi con Google > alla schermata dei crediti scegli **Limited Credits** (gratis,
+  senza carta) > Continue > **API Keys** > **Generate API Key** (inizia con `csk-`).
+- **GitHub Models** (se hai un account GitHub): github.com > Settings > Developer settings > Personal access tokens >
+  Fine-grained tokens > Generate new token > in Permissions aggiungi **Models: Read** > Generate > copia
+  (inizia con `github_pat_`) e mettilo in `GITHUB_MODELS_TOKEN`.
+- **Mistral**: la chiave c'è già; per usarla attiva il piano gratuito **Experiment** su console.mistral.ai (Billing,
+  verifica col telefono).
 
 **Dove metterle**: al primo doppio clic su AVVIA_PREDICT_AI.bat si apre **CHIAVI.txt** nel Blocco note. Incolla ogni
 chiave dopo il suo `=` (niente spazi, niente virgolette), per esempio `GROQ_API_KEY=gsk_...`. Salva (Ctrl+S), chiudi e
