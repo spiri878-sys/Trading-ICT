@@ -27,14 +27,18 @@ if not exist "%VENV%\Scripts\python.exe" (
 )
 echo Installo o controllo i pacchetti: MetaTrader5, numpy, pandas, tzdata, pillow ...
 "%VENV%\Scripts\python.exe" -m pip install --disable-pip-version-check -q -r requirements_predict_ai.txt
-if errorlevel 1 goto :fail
+if errorlevel 1 (
+  "%VENV%\Scripts\python.exe" -c "import MetaTrader5, numpy, pandas" >nul 2>nul
+  if errorlevel 1 goto :fail
+  echo Internet assente o lento: uso i pacchetti gia' installati.
+)
 if not exist CHIAVI.txt if exist CHIAVI_esempio.txt copy CHIAVI_esempio.txt CHIAVI.txt >nul && echo Creato CHIAVI.txt: incolla le chiavi AI (vedi LEGGIMI) && start notepad CHIAVI.txt
 :loop
 "%VENV%\Scripts\python.exe" ai_trading_station\scripts\predict_ai.py %*
 if errorlevel 3 if not errorlevel 4 exit /b 0
 echo.
 echo Il trader AI si e' fermato. Riparto da solo tra 30 secondi (chiudi la finestra per fermarlo davvero).
-timeout /t 30
+ping -n 31 127.0.0.1 >nul
 goto :loop
 echo.
 echo Il servizio si e' fermato. Premi un tasto per chiudere.

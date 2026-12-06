@@ -133,6 +133,10 @@ def main():
     else:
         sys.exit("MetaTrader 5 non raggiungibile.")
     acc = mt5.account_info()
+    while acc is None:
+        print("MetaTrader 5 aperto ma non collegato a un conto: fai il login. Riprovo tra 10 secondi...")
+        time.sleep(10)
+        acc = mt5.account_info()
     print(f"Collegato: {getattr(acc, 'company', '?')} | conto {'DEMO' if acc.trade_mode == 0 else 'REALE'} | "
           f"saldo {acc.balance} {acc.currency}")
     print(install_ea(mt5))
@@ -148,7 +152,7 @@ def main():
     if use_ollama:
         print("Ollama trovato sul PC: usato come ultima riserva")
     if not any(k in keys for k in KEY_NAMES) and not use_ollama:
-        print("ATTENZIONE: nessuna chiave AI. Scrivila in CHIAVI.txt (vedi LEGGIMI). Senza AI il bot non entra mai.")
+        print("Nessuna chiave AI: uso l'AI gratuita senza chiave (piu' lenta). Per andare piu' veloce metti le chiavi in CHIAVI.txt.")
     chain = llm.Chain(keys, folder, use_ollama=use_ollama)
     chain.discover()
     for s in chain.status():

@@ -336,6 +336,13 @@ class Engine:
         tgt = self.target()
         res = {"ok": True}
         a = m["azione"]
+        op = self.S.get("aperta") or {}
+        if a in ("PAREGGIO", "TRAILING") and op.get("entrata") and op.get("stop_iniziale"):
+            risk = abs(float(op["entrata"]) - float(op["stop_iniziale"]))
+            gain = (price - float(op["entrata"])) * (1 if op.get("dir", 1) > 0 else -1)
+            if risk > 0 and gain < risk:          # fixed rule: the stop moves only after +1R, never earlier
+                self.S["ultima_gestione_txt"] = f"TIENI (stop invariato: guadagno {gain / risk:.1f}R, si sposta da +1R)"
+                return
         if a == "CHIUDI":
             res = tgt.close(1.0, t=now) if tgt is self.virtual else tgt.close(1.0)
         elif a == "PARZIALE":
@@ -522,7 +529,13 @@ class Engine:
             self.write_status({"messaggio": "nessun prezzo dal broker"})
             return
         tick_utc = tick["time_server"] - (self.broker.offset or 0)
-        market_open = abs(self.clock() - tick_utc) < 240
+        # market open = fresh tick. Also robust to a PC clock a few minutes wrong: a tick time that keeps changing
+        # means quotes are flowing, whatever the PC clock says.
+        lt = self.S.get("_ultimo_tick") or [None, 0]
+        if tick["time_server"] != lt[0]:
+            lt = [tick["time_server"], self.clock() if lt[0] is not None else 0]
+            self.S["_ultimo_tick"] = lt
+        market_open = abs(self.clock() - tick_utc) < 900 or (lt[1] and self.clock() - lt[1] < 600)
         self.load_frames()
         m1 = self.frames.get("M1")
         hi = lo = None

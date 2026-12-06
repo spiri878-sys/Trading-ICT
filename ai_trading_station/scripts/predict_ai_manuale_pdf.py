@@ -56,6 +56,10 @@ SEZIONI = [
         "LEGGIMI_PREDICT_AI.md. Si aggiungono nel file CHIAVI.txt.",
         "Secondo parere: se l'avvocato del diavolo e' contrario la fiducia scende di 2; il bot entra con fiducia "
         "finale 6 o piu'. Se l'AI sbaglia il lato dello stop, il bot le chiede subito di correggere.",
+        "Gestione: lo stop si sposta (pareggio o trailing) solo quando il trade guadagna almeno 1R; prima resta "
+        "quello iniziale, cosi' il trade non viene strozzato dopo pochi minuti.",
+        "Funziona H24 con tutte le sessioni (Asia, Londra, New York): a ogni candela M15 chiusa decide. Se l'orologio "
+        "del PC e' sfasato di qualche minuto, capisce comunque che il mercato e' aperto dai prezzi che si muovono.",
     ]),
     ("4. Cosa fa durante la giornata", [
         "Si sveglia: a ogni chiusura M15, alla rottura del massimo/minimo di ieri, su uno scatto M1, 15-25 minuti "

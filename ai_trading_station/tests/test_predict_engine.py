@@ -371,3 +371,30 @@ def test_wrong_stop_side_is_corrected_with_one_retry(tmp_path):
     eng.chain = FakeChain([wrong, buy(p), {"decisione": "BUY", "fiducia": 8}])
     eng.step()
     assert len(mt5.sent) == 1 and len(eng.chain.calls) >= 3 and mt5.sent[0]["sl"] < p
+
+
+def test_market_open_even_if_pc_clock_is_wrong(tmp_path):
+    """PC clock 8 minutes late: quotes that keep moving still mean "market open" (the bot must not sit idle)."""
+    eng, mt5 = setup_engine(tmp_path, mode="TRADING")
+    t = [mt5.now.timestamp() - 480]
+    eng.clock = lambda: t[0]
+    eng.chain = FakeChain([{"decisione": "ATTENDI", "fiducia": 3, "motivo": "x"}] * 20)
+    eng.step()
+    mt5.now += pd.Timedelta("1min"); t[0] += 60
+    eng.step()
+    assert E.read_kv(tmp_path / "stato.txt")["mercato"] == "APERTO"
+
+
+def test_stop_not_moved_before_plus_1R(tmp_path):
+    eng, mt5 = setup_engine(tmp_path, mode="TRADING")
+    p = mt5.price
+    eng.chain = FakeChain([buy(p), {"decisione": "BUY", "fiducia": 8},
+                           {"azione": "TRAILING", "nuovo_stop": round(p - 1, 2), "motivo": "stringo"}])
+    eng.step()
+    assert len(mt5.positions) == 1
+    eng.manage(pd.Timestamp.now(tz="UTC"), [], eng.broker.tick(), eng.broker.position(), "prova")
+    assert mt5.positions[0]["sl"] == round(p - 8, 2)               # +0R: stop unchanged
+    mt5.price = p + 10; mt5.positions[0]["price_current"] = p + 10   # +1.2R: now it may move
+    eng.chain.answers = [{"azione": "TRAILING", "nuovo_stop": round(p + 2, 2), "motivo": "proteggo"}]
+    eng.manage(pd.Timestamp.now(tz="UTC"), [], eng.broker.tick(), eng.broker.position(), "prova")
+    assert mt5.positions[0]["sl"] == round(p + 2, 2)

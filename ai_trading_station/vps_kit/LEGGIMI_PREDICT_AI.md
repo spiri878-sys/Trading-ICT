@@ -79,3 +79,13 @@ intasate: con anche Cerebras e Mistral il bot non resta mai senza AI e risponde 
 - "AI NON collegata": la finestra nera è chiusa o bloccata, rilancia il .bat.
 - "nessuna chiave AI": controlla CHIAVI.txt.
 - Errore di compilazione: apri XAUUSD_PREDICT_AI.mq5 in MetaEditor, premi F7 e mandami la foto degli errori.
+
+
+## Cosa fa da solo, H24
+- Ogni 15 minuti (chiusura candela M15), in tutte le sessioni (Asia, Londra, New York), decide BUY / SELL / ATTENDI.
+  Si sveglia anche prima e dopo i dati rossi e quando il prezzo rompe il massimo o il minimo di ieri.
+- Entra a mercato se la fiducia finale è almeno 6 su 10 (il secondo parere contrario toglie 2 punti).
+- Lo stop c'è sempre; si sposta (pareggio o trailing) solo dopo che il trade ha guadagnato almeno 1R.
+- Se si ferma per un errore riparte da solo; se MetaTrader si scollega si ricollega; se le AI con chiave sono bloccate
+  usa quella senza chiave.
+- Nel fine settimana il mercato è chiuso: il pannello scrive "mercato CHIUSO" e il bot aspetta l'apertura.

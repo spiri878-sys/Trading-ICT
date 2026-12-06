@@ -28,7 +28,9 @@ statistiche per condizione (python/xai/predict/memoria.py), manuale versionato c
 automatico dall'EA (DLL ShellExecute), AI: groq/gemini/cerebras/mistral/openrouter (Gemini gratuito spesso intasato:
 consigliate chiavi Cerebras e Mistral; scorte SambaNova/NVIDIA/GitHub/OpenRouter; Pollinations SENZA chiave come ultima
 riserva, 1 risposta/45 s, prompt <=16k caratteri contati come JSON). Secondo parere contrario = fiducia -2 (entra da 6);
-stop dal lato sbagliato = 1 richiesta di correzione. Provato con AI vere in orario di mercato: apre a mercato. Le chiavi dell'utente sono SOLO nello zip personale (gitignored), mai nel repo.
+stop dal lato sbagliato = 1 richiesta di correzione. Provato con AI vere in orario di mercato: apre a mercato.
+Stop spostato (pareggio/trailing) solo da +1R (regola fissa in engine.manage). Mercato aperto anche con orologio PC
+sfasato (tick che cambia). Lanciatore: niente stop se pip fallisce senza internet. Simulazioni notte: scratchpad notte.py. Le chiavi dell'utente sono SOLO nello zip personale (gitignored), mai nel repo.
 Branch di lavoro: `claude/gifted-cannon-3ud35m` (commit e push lì, niente PR se non chiesta). Piano completo:
 `football/PIANO_MACCHINA.md` (punti 0-14): seguilo, piccoli passi, aggiornamento in chat dopo ogni passo.
 

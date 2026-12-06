@@ -237,7 +237,9 @@ void DrawRadar(string &k[], string &v[], const int x0, const int y0)
       int c = StringFind(cell, ":");
       string tf = c > 0 ? StringSubstr(cell, 0, c) : "-";
       string d = c > 0 ? StringSubstr(cell, c + 1) : "";
-      color cc = d == "SU" ? C'20,140,70' : d == "GIU" ? C'170,40,40' : C'60,70,95';
+      color cc = C'60,70,95';
+      if(d == "SU") cc = C'20,140,70';
+      else if(d == "GIU") cc = C'170,40,40';
       Rect(PAI_PFX + "rtf" + IntegerToString(i), x0 + 10 + i * 44, y, 40, 34, cc, cc);
       Label(PAI_PFX + "rtfa" + IntegerToString(i), x0 + 16 + i * 44, y + 2, tf, clrWhite, 8);
       Label(PAI_PFX + "rtfb" + IntegerToString(i), x0 + 16 + i * 44, y + 17, d == "" ? "?" : d, clrWhite, 8, "Segoe UI Black");
@@ -359,8 +361,10 @@ void DrawPanel()
          "   prossimo dato rosso: " + Get(k, v, "prossimo_evento"), clrGold, 8);
    y += 20;
    string dec = Get(k, v, "decisione");
-   color dc = (dec == "BUY") ? clrLime : (dec == "SELL") ? C'255,80,80' : clrGold;
-   g_robot = (dec == "BUY") ? "verde" : (dec == "SELL") ? "rosso" : "blu";
+   color dc = clrGold;
+   g_robot = "blu";
+   if(dec == "BUY") { dc = clrLime; g_robot = "verde"; }
+   else if(dec == "SELL") { dc = C'255,80,80'; g_robot = "rosso"; }
    Label(PAI_PFX + "dec", x0 + 14, y, dec == "" ? "-" : dec, dc, 26, "Segoe UI Black");
    Label(PAI_PFX + "fid", x0 + 170, y + 6, "fiducia " + Get(k, v, "fiducia") + "/10", txt, 11);
    Label(PAI_PFX + "fid2", x0 + 170, y + 26, "SL " + Get(k, v, "stop") + "   TP " + Get(k, v, "obiettivo"), dim, 9);
