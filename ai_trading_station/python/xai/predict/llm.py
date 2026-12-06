@@ -1,0 +1,251 @@
+"""Free AI chain for XAUUSD PREDICT AI: several free providers in line, never a single point of failure.
+
+All providers speak the OpenAI-compatible chat API, so one client serves them all:
+  groq, gemini (also reads chart images), openrouter (":free" models), cerebras, local ollama (optional).
+Keys come from environment variables or from a local file the user keeps on the PC (never in the repository, never
+logged). Each provider/model has a daily counter; on 429 it cools down, on 401/403 it is disabled, on 404 the model
+is dropped; the next one is used. Models are DISCOVERED from each provider's /models list by preference, so a
+renamed or retired model does not stop the bot.
+"""
+from __future__ import annotations
+
+import base64
+import json
+import re
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+@dataclass
+class Provider:
+    name: str
+    base: str
+    env: str | None
+    prefs: list
+    daily: int                      # soft daily cap per model (kept under the free limit)
+    vision: bool = False
+    key: str | None = None
+    models: list = field(default_factory=list)
+    disabled: str = ""
+
+
+DEFAULTS = [
+    Provider("groq", "https://api.groq.com/openai/v1", "GROQ_API_KEY",
+             [r"gpt-oss-120b", r"llama-3\.3-70b", r"llama-4-maverick", r"qwen3?-.*32b", r"kimi", r"llama-4-scout",
+              r"gpt-oss-20b"], 900),
+    Provider("gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY",
+             [r"gemini-[\d.]+-flash$", r"gemini-flash-latest", r"gemini-[\d.]+-flash(?!.*(tts|image|live|audio))",
+              r"gemini-[\d.]+-flash-lite"], 200, vision=True),
+    Provider("openrouter", "https://openrouter.ai/api/v1", "OPENROUTER_API_KEY",
+             [r":free$"], 45),
+    Provider("cerebras", "https://api.cerebras.ai/v1", "CEREBRAS_API_KEY",
+             [r"gpt-oss-120b", r"llama-3\.3-70b", r"qwen.*", r"llama"], 900),
+    Provider("ollama", "http://127.0.0.1:11434/v1", None, [r".*"], 100000),
+]
+EXCLUDE = re.compile(r"(embed|whisper|tts|guard|vision-only|audio|image-gen|imagen|veo|aqa|moderation|distil)", re.I)
+
+
+def load_keys(path: Path | None) -> dict:
+    """Lines NAME=value in a local file (the user's PC). Comments with #. Values never printed."""
+    out = {}
+    if path and Path(path).exists():
+        for line in Path(path).read_text(encoding="utf-8", errors="ignore").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            if v.strip():
+                out[k.strip().upper()] = v.strip().strip('"')
+    return out
+
+
+def extract_json(text: str) -> dict | None:
+    """First balanced {...} object in the text (models sometimes wrap JSON in prose or code fences)."""
+    if not text:
+        return None
+    t = re.sub(r"```(json)?", "", text)
+    start = t.find("{")
+    while start >= 0:
+        depth, ins, esc = 0, False, False
+        for i in range(start, len(t)):
+            ch = t[i]
+            if ins:
+                esc = (ch == "\\") and not esc
+                if ch == '"' and not esc:
+                    ins = False
+                continue
+            if ch == '"':
+                ins = True
+            elif ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    try:
+                        return json.loads(t[start:i + 1])
+                    except json.JSONDecodeError:
+                        break
+        start = t.find("{", start + 1)
+    return None
+
+
+class Chain:
+    def __init__(self, keys: dict, state_dir: Path, providers: list | None = None, http=None, timeout_s: float = 45.0,
+                 use_ollama: bool = False):
+        import copy
+        self.providers = [copy.deepcopy(p) for p in (providers or DEFAULTS)]
+        for p in self.providers:
+            p.key = keys.get(p.env) if p.env else None
+        if not use_ollama:
+            self.providers = [p for p in self.providers if p.name != "ollama"]
+        self.providers = [p for p in self.providers if p.key or p.name == "ollama"]
+        self.state_file = Path(state_dir) / "ai_contatori.json"
+        self.http = http or self._http
+        self.timeout = timeout_s
+        self.cool = {}                       # (prov, model) -> unix until
+        self.counts = self._load_counts()
+        self.last_used = ""
+        self.log = []
+
+    # -------------------------------------------------------------- state
+    @staticmethod
+    def _day() -> str:
+        return time.strftime("%Y-%m-%d", time.gmtime())
+
+    def _load_counts(self) -> dict:
+        try:
+            d = json.loads(self.state_file.read_text())
+            return d if d.get("_day") == self._day() else {"_day": self._day()}
+        except Exception:  # noqa: BLE001
+            return {"_day": self._day()}
+
+    def _bump(self, prov: str, model: str):
+        if self.counts.get("_day") != self._day():
+            self.counts = {"_day": self._day()}
+        k = f"{prov}|{model}"
+        self.counts[k] = self.counts.get(k, 0) + 1
+        try:
+            self.state_file.parent.mkdir(parents=True, exist_ok=True)
+            self.state_file.write_text(json.dumps(self.counts))
+        except OSError:
+            pass
+
+    # -------------------------------------------------------------- http
+    def _http(self, method: str, url: str, key: str | None, body: dict | None):
+        data = json.dumps(body).encode() if body is not None else None
+        h = {"Content-Type": "application/json", "User-Agent": "predict-ai/1.0"}
+        if key:
+            h["Authorization"] = f"Bearer {key}"
+        req = urllib.request.Request(url, data=data, headers=h, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                return r.status, json.loads(r.read().decode("utf-8", errors="ignore")), {}
+        except urllib.error.HTTPError as e:
+            try:
+                txt = e.read().decode("utf-8", errors="ignore")[:400]
+            except Exception:  # noqa: BLE001
+                txt = ""
+            return e.code, {"error": txt}, dict(e.headers or {})
+        except Exception as e:  # noqa: BLE001 - network: treated as temporary failure
+            return 0, {"error": type(e).__name__}, {}
+
+    # -------------------------------------------------------------- models
+    def discover(self):
+        for p in self.providers:
+            if p.models or p.disabled:
+                continue
+            st, js, _ = self.http("GET", f"{p.base}/models", p.key, None)
+            if st in (401, 403):
+                p.disabled = f"chiave rifiutata ({st})"
+                continue
+            ids = []
+            if st == 200:
+                for m in js.get("data", js.get("models", [])) or []:
+                    mid = str(m.get("id") or m.get("name") or "").replace("models/", "")
+                    if mid and not EXCLUDE.search(mid):
+                        ids.append(mid)
+            chosen = []
+            for pat in p.prefs:
+                rx = re.compile(pat, re.I)
+                hits = sorted([i for i in ids if rx.search(i) and i not in chosen], reverse=True)
+                chosen += hits[:3]
+            p.models = chosen[:6]
+            self.log.append(f"{p.name}: {len(p.models)} modelli")
+
+    def status(self) -> list[dict]:
+        out = []
+        for p in self.providers:
+            used = sum(v for k, v in self.counts.items() if k.startswith(p.name + "|"))
+            cap = p.daily * max(1, len(p.models))
+            out.append({"ai": p.name, "modelli": len(p.models), "usate_oggi": used, "limite_stimato": cap,
+                        "stato": p.disabled or ("ok" if p.models else "nessun modello")})
+        return out
+
+    def budget_left(self) -> float:
+        tot = used = 0
+        for p in self.providers:
+            if p.disabled or not p.models or p.name == "ollama":
+                continue
+            for m in p.models:
+                tot += p.daily
+                used += self.counts.get(f"{p.name}|{m}", 0)
+        return 1.0 if tot == 0 and any(p.name == "ollama" for p in self.providers) else (
+            max(0.0, 1 - used / tot) if tot else 0.0)
+
+    # -------------------------------------------------------------- ask
+    def ask(self, system: str, user: str, image_png: bytes | None = None, avoid: str = "", max_tokens: int = 1800,
+            want_json: bool = True, temperature: float = 0.3) -> dict:
+        """Returns {"ok", "json"/"text", "ai", "model"}. Tries providers in order (avoid = provider to skip first,
+        used for the devil's advocate / consistency check so that a different AI answers)."""
+        self.discover()
+        order = sorted(self.providers, key=lambda p: (p.name == avoid, 0))
+        if image_png is not None:
+            order = sorted(order, key=lambda p: (not p.vision, p.name == avoid))
+        now = time.time()
+        for p in order:
+            if p.disabled:
+                continue
+            for m in p.models:
+                k = (p.name, m)
+                if self.cool.get(k, 0) > now or self.counts.get(f"{p.name}|{m}", 0) >= p.daily:
+                    continue
+                content = user
+                if image_png is not None and p.vision:
+                    content = [{"type": "text", "text": user}, {"type": "image_url", "image_url": {
+                        "url": "data:image/png;base64," + base64.b64encode(image_png).decode()}}]
+                body = {"model": m, "messages": [{"role": "system", "content": system},
+                                                 {"role": "user", "content": content}],
+                        "temperature": temperature, "max_tokens": max_tokens}
+                st, js, hd = self.http("POST", f"{p.base}/chat/completions", p.key, body)
+                if st == 200:
+                    self._bump(p.name, m)
+                    try:
+                        msg = js["choices"][0]["message"]
+                        text = msg.get("content") or ""
+                        if isinstance(text, list):
+                            text = " ".join(str(x.get("text", "")) for x in text if isinstance(x, dict))
+                    except (KeyError, IndexError, TypeError):
+                        text = ""
+                    j = extract_json(text) if want_json else None
+                    if want_json and j is None:
+                        self.log.append(f"{p.name}/{m}: risposta non JSON")
+                        continue
+                    self.last_used = f"{p.name}/{m}"
+                    return {"ok": True, "json": j, "text": text, "ai": p.name, "model": m}
+                if st in (401, 403):
+                    p.disabled = f"chiave rifiutata ({st})"
+                    break
+                if st == 404:
+                    p.models = [x for x in p.models if x != m]
+                    continue
+                if st == 429:
+                    ra = hd.get("retry-after") or hd.get("Retry-After")
+                    daily = "day" in str(js).lower() or "daily" in str(js).lower() or "quota" in str(js).lower()
+                    wait = 3600 * 3 if daily else (float(ra) if ra and str(ra).replace(".", "").isdigit() else 60)
+                    self.cool[k] = now + wait
+                    continue
+                self.cool[k] = now + (30 if st == 0 else 120)       # network / 5xx: short pause
+        return {"ok": False, "errore": "nessuna AI disponibile in questo momento"}
