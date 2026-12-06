@@ -248,6 +248,10 @@ void DrawRadar(string &k[], string &v[], const int x0, const int y0)
    y = Wrapped(PAI_PFX + "rpl", x0 + 10, y, Get(k, v, "radar_piano"), dim, mx, 8, 4) + 3;
    Label(PAI_PFX + "rh6", x0 + 10, y, "GRANDI SPECULATORI (COT)", neon, 8); y += 15;
    y = Wrapped(PAI_PFX + "rct", x0 + 10, y, Get(k, v, "radar_cot"), dim, mx, 8, 2) + 3;
+   Label(PAI_PFX + "rh8", x0 + 10, y, "ULTIME DECISIONI", neon, 8); y += 15;
+   y = Wrapped(PAI_PFX + "rdc", x0 + 10, y, Get(k, v, "radar_decisioni"), txt, mx, 8, 4) + 3;
+   Label(PAI_PFX + "rh9", x0 + 10, y, "RISULTATI", neon, 8); y += 15;
+   y = Wrapped(PAI_PFX + "rrs", x0 + 10, y, Get(k, v, "radar_risultati"), txt, mx, 8, 4) + 3;
    Label(PAI_PFX + "rh7", x0 + 10, y, "CONTO", neon, 8); y += 15;
    y = Wrapped(PAI_PFX + "rco", x0 + 10, y, Get(k, v, "radar_conto"), txt, mx, 8, 2) + 4;
    ObjectSetInteger(0, PAI_PFX + "rbg", OBJPROP_YSIZE, y - y0);
@@ -270,6 +274,49 @@ void DrawRadar(string &k[], string &v[], const int x0, const int y0)
          ObjectSetString(0, nm, OBJPROP_TEXT, StringSubstr(evs[i], c + 1));
          ObjectSetString(0, nm, OBJPROP_TOOLTIP, StringSubstr(evs[i], c + 1));
       }
+   }
+}
+
+// zone che l'AI sta guardando: massimo/minimo di ieri (linee), range Asia, FVG e order block (rettangoli)
+void DrawZones(string &k[], string &v[])
+{
+   for(int i = 0; i < 10; i++) { ObjectDelete(0, PAI_PFX + "zn" + IntegerToString(i)); ObjectDelete(0, PAI_PFX + "zt" + IntegerToString(i)); }
+   string zs[];
+   int n = StringSplit(Get(k, v, "zone"), ';', zs);
+   datetime t1 = TimeCurrent() - 12 * 3600, t2 = TimeCurrent() + 6 * 3600;
+   for(int i = 0; i < n && i < 10; i++)
+   {
+      string f[];
+      if(StringSplit(zs[i], ',', f) < 4) continue;
+      double lo = StringToDouble(f[1]), hi = StringToDouble(f[2]);
+      if(lo <= 0 || hi <= 0) continue;
+      string nm = PAI_PFX + "zn" + IntegerToString(i), tn = PAI_PFX + "zt" + IntegerToString(i);
+      string kind = f[3];
+      color c = C'90,110,150';
+      if(kind == "FVG_SU") c = C'20,90,60'; else if(kind == "FVG_GIU") c = C'100,30,40';
+      else if(kind == "OB_SU") c = C'20,70,110'; else if(kind == "OB_GIU") c = C'110,60,20'; else if(kind == "RANGE") c = C'60,50,100';
+      if(kind == "LIV")
+      {
+         ObjectCreate(0, nm, OBJ_TREND, 0, t1, lo, t2, lo);
+         ObjectSetInteger(0, nm, OBJPROP_COLOR, C'200,170,60');
+         ObjectSetInteger(0, nm, OBJPROP_STYLE, STYLE_DOT);
+         ObjectSetInteger(0, nm, OBJPROP_RAY_RIGHT, false);
+      }
+      else
+      {
+         ObjectCreate(0, nm, OBJ_RECTANGLE, 0, t1, lo, t2, hi);
+         ObjectSetInteger(0, nm, OBJPROP_COLOR, c);
+         ObjectSetInteger(0, nm, OBJPROP_FILL, true);
+         ObjectSetInteger(0, nm, OBJPROP_BACK, true);
+      }
+      ObjectSetInteger(0, nm, OBJPROP_SELECTABLE, false);
+      ObjectSetString(0, nm, OBJPROP_TOOLTIP, f[0]);
+      ObjectCreate(0, tn, OBJ_TEXT, 0, t2, hi);
+      ObjectSetString(0, tn, OBJPROP_TEXT, f[0]);
+      ObjectSetInteger(0, tn, OBJPROP_COLOR, C'200,210,235');
+      ObjectSetInteger(0, tn, OBJPROP_FONTSIZE, 8);
+      ObjectSetInteger(0, tn, OBJPROP_ANCHOR, ANCHOR_RIGHT_LOWER);
+      ObjectSetInteger(0, tn, OBJPROP_SELECTABLE, false);
    }
 }
 
@@ -297,7 +344,10 @@ void DrawPanel()
    bool alive = MathAbs((long)TimeGMT() - upd) < 120;
    Label(PAI_PFX + "alive", x0 + 14, y, alive ? "AI collegata" : "AI NON collegata da piu' di 2 minuti", alive ? clrLime : clrRed, 9);
    Label(PAI_PFX + "mkt", x0 + 200, y, "mercato " + Get(k, v, "mercato") + "   budget AI " + Get(k, v, "budget_ai"), dim, 9);
-   y += 22;
+   y += 18;
+   Label(PAI_PFX + "ses", x0 + 14, y, "Sessione " + Get(k, v, "sessione") + "   spread " + Get(k, v, "spread") +
+         "   prossimo dato rosso: " + Get(k, v, "prossimo_evento"), clrGold, 8);
+   y += 20;
    string dec = Get(k, v, "decisione");
    color dc = (dec == "BUY") ? clrLime : (dec == "SELL") ? C'255,80,80' : clrGold;
    g_robot = (dec == "BUY") ? "verde" : (dec == "SELL") ? "rosso" : "blu";
@@ -324,6 +374,7 @@ void DrawPanel()
    Label(PAI_PFX + "err", x0 + 14, y, StringLen(err) > 1 ? err : " ", clrOrange, 8); y += 18;
    ObjectSetInteger(0, PAI_PFX + "bg", OBJPROP_YSIZE, y - y0 + 6);
    DrawRadar(k, v, x0 + W + 6, y0 + 168);
+   DrawZones(k, v);
 
    HLine(PAI_PFX + "sl", StringToDouble(Get(k, v, "pos_stop")), C'255,80,80', "PREDICT AI stop");
    HLine(PAI_PFX + "tp", StringToDouble(Get(k, v, "pos_obiettivo")), clrLime, "PREDICT AI obiettivo");

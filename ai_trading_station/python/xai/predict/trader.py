@@ -209,6 +209,10 @@ class Memory:
 
     def decision(self, row: dict):
         self.log_csv(self.f_dec, row)
+        last = self.state.setdefault("ultime_decisioni", [])
+        last.append({"ora": str(row.get("ora", "")), "decisione": str(row.get("decisione", "")),
+                     "fiducia": row.get("fiducia_finale", row.get("fiducia", "")), "motivo": ascii_text(row.get("motivo", ""), 70)})
+        del last[:-8]
 
     def trade(self, row: dict):
         self.log_csv(self.f_trades, row)

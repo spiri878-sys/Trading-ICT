@@ -288,3 +288,5 @@ def test_panel_radar_lines(tmp_path):
         assert k in st and st[k], k
     assert st["radar_tf"].count(":") == 7 and "?" not in st["radar_tf"]
     assert "linee_eventi" in st
+    assert "Massimo di ieri" in st["zone"] and st["sessione"] and float(st["spread"]) >= 0
+    assert st["radar_decisioni"] and st["radar_risultati"]

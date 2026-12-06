@@ -544,7 +544,9 @@ class Engine:
         self.evaluate_offline(now)
         self.S["virtuale"] = self.virtual.pos
         self.mem.save_state()
-        extra = {"mercato": "APERTO" if market_open else "CHIUSO"}
+        extra = {"mercato": "APERTO" if market_open else "CHIUSO",
+                 "sessione": {"OFF": "fuori sessione"}.get(sessions.primary(now), sessions.primary(now).replace("_", " ")) if market_open else "mercato chiuso",
+                 "spread": round(tick["ask"] - tick["bid"], 2)}
         try:
             extra.update(self.radar(now, cal, tick))
         except Exception as e:  # noqa: BLE001
@@ -625,9 +627,90 @@ class Engine:
                               if cot.get("disponibile") else "non disponibile ora")
         except Exception:  # noqa: BLE001
             r["radar_cot"] = "-"
+        try:
+            r["zone"] = self.zones(now)
+        except Exception as e:  # noqa: BLE001
+            r["zone"] = ""
+            self.errors.append(f"zone: {type(e).__name__}")
+        try:
+            r["radar_decisioni"] = self.last_decisions()
+        except Exception:  # noqa: BLE001
+            r["radar_decisioni"] = "-"
+        try:
+            r["radar_risultati"] = self.results(now)
+        except Exception:  # noqa: BLE001
+            r["radar_risultati"] = "-"
         r = {k: T.ascii_text(v, 300).replace("|", " / ") if k == "linee_eventi" else T.ascii_text(v, 300) for k, v in r.items()}
         self.S["_radar"], self.S["_radar_t"] = r, self.clock()
         return r
+
+    def zones(self, now) -> str:
+        """Levels the AI is looking at, drawn on the chart: yesterday high/low, today's Asia range, nearest open FVG
+        and order block on H1 and M15. Format: name,low,high,kind;..."""
+        out = []
+        d1 = self.frames.get("D1")
+        if d1 is not None and len(d1):
+            out.append(f"Massimo di ieri,{d1['high'].iloc[-1]:.2f},{d1['high'].iloc[-1]:.2f},LIV")
+            out.append(f"Minimo di ieri,{d1['low'].iloc[-1]:.2f},{d1['low'].iloc[-1]:.2f},LIV")
+        m15 = self.frames.get("M15")
+        if m15 is not None and len(m15):
+            day0 = now.normalize()
+            asia = m15[(m15.index >= day0) & (m15.index < day0 + pd.Timedelta(hours=7))]
+            if len(asia) >= 8:
+                out.append(f"Range Asia,{asia['low'].min():.2f},{asia['high'].max():.2f},RANGE")
+        for tf in ("H1", "M15"):
+            if tf not in self.frames:
+                continue
+            b = F.tf_block(tf, self.frames[tf])
+            for key, kind in (("fvg_aperto_vicino", "FVG"), ("order_block_vicino", "OB")):
+                z = b.get(key)
+                if z and z.get("da") is not None and z.get("a") is not None:
+                    verso = "SU" if z.get("dir") == "rialzista" else "GIU"
+                    out.append(f"{kind} {tf} {'rialzista' if verso == 'SU' else 'ribassista'},{min(z['da'], z['a'])},"
+                               f"{max(z['da'], z['a'])},{kind}_{verso}")
+        return ";".join(out)
+
+    def last_decisions(self) -> str:
+        """Last 5 decisions with the outcome of the trades they opened."""
+        dec = [d for d in (self.S.get("ultime_decisioni") or []) if d.get("decisione") not in ("", "SCARTATA")][-5:]
+        if not dec:
+            return "nessuna decisione ancora"
+        t = self.mem.trades()
+        parts = []
+        for d in reversed(dec):
+            txt = f"{str(d['ora'])[11:16]} {d['decisione']} {d.get('fiducia', '')}/10"
+            if d["decisione"] in ("BUY", "SELL") and not t.empty and "aperta" in t:
+                try:
+                    t0 = pd.Timestamp(d["ora"])
+                    m = t[(pd.to_datetime(t["aperta"], utc=True) >= t0) &
+                          (pd.to_datetime(t["aperta"], utc=True) <= t0 + pd.Timedelta(hours=2))]
+                    if len(m):
+                        R = float(m["R"].iloc[0])
+                        txt += f" -> {'vinto' if R > 0 else 'perso' if R < 0 else 'pari'} {R:+.1f}R"
+                except Exception:  # noqa: BLE001
+                    pass
+            parts.append(txt)
+        return " | ".join(parts)
+
+    def results(self, now) -> str:
+        t = self.mem.trades()
+        out = []
+        if not t.empty and "chiusa" in t:
+            ch = pd.to_datetime(t["chiusa"], utc=True, errors="coerce")
+            for name, since in (("oggi", now.normalize()), ("settimana", now.normalize() - pd.Timedelta(days=now.weekday()))):
+                x = t[ch >= since]
+                pr = pd.to_numeric(x.get("profitto"), errors="coerce").fillna(0).sum() if len(x) else 0.0
+                R = pd.to_numeric(x.get("R"), errors="coerce").fillna(0).sum() if len(x) else 0.0
+                out.append(f"{name}: {len(x)} trade {pr:+.2f} ({R:+.1f}R)")
+        else:
+            out.append("nessun trade chiuso ancora")
+        done = [v for v in self.mem.events().values() if v.get("giusta") is not None]
+        if done:
+            v = sorted(done, key=lambda e: e.get("ora_evento", ""))[-1]
+            ok = {True: "GIUSTA", False: "SBAGLIATA"}.get(v["giusta"], "INCERTA")
+            out.append(f"ultimo dato {v.get('evento', '')}: aveva detto {v.get('direzione_oro_attesa')}, "
+                       f"oro {v.get('mossa_1h', 0):+} in 1h -> {ok}")
+        return " | ".join(out)
 
     def write_status(self, extra: dict, cal=None, tick=None):
         d = self.S.get("ultima_decisione") or {}
