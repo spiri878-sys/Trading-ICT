@@ -110,6 +110,8 @@ class Engine:
         sym = self.settings.get("simbolo") or self.symbol
         if not sym:
             return False
+        if not any(x in sym.upper() for x in ("XAU", "GOLD")):     # gold only: never trade another chart's symbol
+            return False
         if self.broker is None or self.broker.symbol != sym:
             self.symbol = sym
             self.mt5.symbol_select(sym, True)
@@ -540,9 +542,17 @@ class Engine:
 
     # ------------------------------------------------------------------ main step
     def step(self):
-        self.settings = read_kv(self.dir / "impostazioni.txt")
+        new = read_kv(self.dir / "impostazioni.txt")
+        # the EA rewrites this file every 5 s: a read caught mid-write is empty or partial -> keep the last good one
+        if new.get("simbolo") and new.get("modalita") and new.get("lotto"):
+            self.settings = new
+        elif not getattr(self, "settings", None):
+            self.settings = new
         if not self._setup():
-            self.write_status({"messaggio": "Carica l'EA XAUUSD_PREDICT_AI sul grafico dell'oro"})
+            if not any(x in str(self.settings.get("simbolo", "")).upper() for x in ("XAU", "GOLD")) and self.settings.get("simbolo"):
+                self._msg_status(f"L'EA e' sul grafico di {self.settings.get('simbolo')}: mettilo sul grafico dell'ORO (XAUUSD)")
+            else:
+                self._msg_status("Carica l'EA XAUUSD_PREDICT_AI sul grafico dell'oro")
             return
         self.broker.update_offset()
         tick = self.broker.tick()
@@ -835,13 +845,42 @@ class Engine:
             "ai": T.ascii_text(" | ".join(f"{s['ai']} {s['stato']} {s['usate_oggi']}" for s in chain_st), 200),
             "ai_usata": self.chain.last_used if self.chain else "", "budget_ai": round(self.chain.budget_left(), 2) if self.chain else 0,
             "log": " || ".join(self.S.get("ultime_righe", [])[-4:]),
-            "errori": T.ascii_text(" ; ".join(self.errors[-2:]), 200),
+            "errori": T.ascii_text(" ; ".join(self._recent_errors()), 200),
         }
         kv.update(extra)
         lines = [f"{k}={str(v).replace(chr(10), ' ')}" for k, v in kv.items()]
         tmp = self.dir / "stato.tmp"
         tmp.write_text("\n".join(lines), encoding="utf-8")
-        tmp.replace(self.dir / "stato.txt")
+        for i in range(5):                       # on Windows the EA may be reading the file this instant
+            try:
+                tmp.replace(self.dir / "stato.txt")
+                return
+            except PermissionError:
+                time.sleep(0.2)
+        (self.dir / "stato.txt").write_text("\n".join(lines), encoding="utf-8")
+
+    def _msg_status(self, msg: str):
+        """Minimal status (no broker yet): the EA shows the message and sees the brain alive."""
+        lines = [f"aggiornato={int(time.time())}", f"messaggio={msg}", "mercato=-", "decisione=-"]
+        tmp = self.dir / "stato.tmp"
+        tmp.write_text("\n".join(lines), encoding="utf-8")
+        try:
+            tmp.replace(self.dir / "stato.txt")
+        except PermissionError:
+            pass
+
+    def _recent_errors(self) -> list:
+        """Errors of the last 30 minutes only: a passing problem must not stay on the panel forever."""
+        now = self.clock()
+        seen = self.__dict__.setdefault("_err_t", {})
+        for e in self.errors[-20:]:
+            seen.setdefault(e, now)
+        self.errors = self.errors[-20:]
+        recent = [e for e in self.errors if now - seen.get(e, now) < 1800]
+        if not recent:
+            self.errors.clear()
+            seen.clear()
+        return list(dict.fromkeys(recent))[-2:]
 
 
 def run_forever(engine: Engine, every_s: float = 15.0):

@@ -438,3 +438,40 @@ def test_closed_trade_profit_is_only_this_position(tmp_path):
     eng.check_closed(pd.Timestamp.now(tz="UTC"))
     t = eng.mem.trades()
     assert t["profitto"].iloc[-1] == 38.0                       # 40 - 2 commissions, not the other trade's -50
+
+
+def test_settings_read_mid_write_keeps_trading_mode(tmp_path):
+    eng, mt5 = setup_engine(tmp_path, mode="TRADING")
+    eng.chain = FakeChain([{"decisione": "ATTENDI", "fiducia": 3, "motivo": "x"}] * 5)
+    eng.step()
+    assert eng.mode() == "TRADING"
+    (tmp_path / "impostazioni.txt").write_text("")                  # EA is rewriting the file this instant
+    eng.step()
+    assert eng.mode() == "TRADING" and eng.lot() == 0.5
+
+
+def test_old_errors_leave_the_panel(tmp_path):
+    eng, mt5 = setup_engine(tmp_path)
+    t = [1_000_000.0]
+    eng.clock = lambda: t[0]
+    eng.errors.append("radar: KeyError")
+    assert eng._recent_errors() == ["radar: KeyError"]
+    t[0] += 1900
+    assert eng._recent_errors() == [] and eng.errors == []
+
+
+def test_ea_on_wrong_chart_never_trades(tmp_path):
+    eng, mt5 = setup_engine(tmp_path, mode="TRADING", symbol="EURUSD+")
+    eng.chain = FakeChain([buy(mt5.price), {"decisione": "BUY", "fiducia": 9}])
+    eng.step()
+    st = E.read_kv(tmp_path / "stato.txt")
+    assert mt5.sent == [] and "ORO" in st["messaggio"] and int(st["aggiornato"]) > 0
+
+
+def test_no_settings_yet_shows_message(tmp_path):
+    eng, mt5 = setup_engine(tmp_path)
+    (tmp_path / "impostazioni.txt").unlink()
+    eng.settings = {}
+    eng.symbol = ""
+    eng.step()
+    assert "Carica l'EA" in E.read_kv(tmp_path / "stato.txt")["messaggio"]
