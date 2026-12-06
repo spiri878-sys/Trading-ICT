@@ -299,14 +299,6 @@ class Engine:
         if self.settings.get("pausa", "0") == "1":
             self.say("Pausa attiva (tasto STOP): nessuna nuova entrata")
             return
-        ro = self._reopen(now, tick)
-        if (ro.get("riapertura_recente") and ro.get("minuti_da_riapertura", 999) < 15) or ro.get("spread_anomalo"):
-            why = ("primi 15 minuti dopo la riapertura del mercato" if ro.get("riapertura_recente")
-                   and ro.get("minuti_da_riapertura", 999) < 15 else
-                   f"spread anomalo ({ro.get('spread_ora')} contro {ro.get('spread_normale')} normale)")
-            self.say(f"Entrata rimandata: {why}")
-            self._idea(now, direction, (tick["bid"] + tick["ask"]) / 2, d["stop"], d["obiettivo"], why, d)
-            return
         ll = self.S.get("ultima_perdita") or {}
         if ll and ll.get("dir") == direction and now - pd.Timestamp(ll["ora"]) < pd.Timedelta(hours=4):
             if ll.get("rientri", 0) >= 1:

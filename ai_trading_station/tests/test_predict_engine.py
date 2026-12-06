@@ -490,15 +490,10 @@ def test_reopening_gap_read_and_no_entry_in_first_15_minutes(tmp_path):
     assert r["spread_anomalo"] and r["spread_normale"] == 0.2              # 1.5 $ against 0.20 $ usual
     r2 = F.reopen_info(m1, now + pd.Timedelta(hours=1), {"bid": 2015.0, "ask": 2015.2}, 0.01)
     assert r2["minuti_da_riapertura"] == 70 and not r2["spread_anomalo"]
-    # the engine refuses to enter while the reopening is fresh, and records the idea instead
+    # the engine only informs the AI (no forced block): the reading is in the dossier
     eng, mt5 = setup_engine(tmp_path, mode="TRADING")
     eng.frames = {"M1": m1}
-    tick = {"bid": 2015.0, "ask": 2015.2}
-    d = buy(2015.0)
-    d["fiducia_finale"] = 8
-    eng.enter(now, 1, d, tick)
-    assert mt5.sent == []
-
+    assert eng._reopen(now, {"bid": 2015.0, "ask": 2015.2})["gap_dollari"] == 15.0
 
 def test_quiet_market_has_no_reopening_block():
     idx = pd.date_range("2026-12-07 08:00", periods=300, freq="1min", tz="UTC")
