@@ -20,15 +20,19 @@ Sono gratis, senza carta di credito. **Non mandarle a nessuno (nemmeno in chat)*
 1. openrouter.ai > Sign in con Google > in alto a destra il tuo profilo > **Keys** > **Create Key**.
 2. Copia la chiave (inizia con `sk-or-`). Usiamo solo i modelli gratuiti: non serve ricaricare credito.
 
-**Cerebras (riserva, facoltativa)**
+**Cerebras (consigliata: velocissima, 1 milione di parole al giorno gratis)**
 1. cloud.cerebras.ai > accedi con Google > **API Keys** > **Generate API Key**.
 2. Copia la chiave (inizia con `csk-`).
+
+**Mistral (consigliata: grande riserva gratuita)**
+1. console.mistral.ai > Sign up (Google va bene) > scegli il piano gratuito **Experiment** (chiede il numero di telefono per un codice).
+2. **API Keys** > **Create new key** > copia la chiave.
 
 **Dove metterle**: al primo doppio clic su AVVIA_PREDICT_AI.bat si apre **CHIAVI.txt** nel Blocco note. Incolla ogni
 chiave dopo il suo `=` (niente spazi, niente virgolette), per esempio `GROQ_API_KEY=gsk_...`. Salva (Ctrl+S), chiudi e
 rilancia il .bat. Nella finestra nera vedrai "Chiavi AI trovate: gemini, groq ..." e per ognuna "attiva".
-Se una chiave è sbagliata, la finestra lo dice e il bot passa alle altre. Bastano Groq + Gemini; con tutte e 4 non resta
-mai senza AI.
+Se una chiave è sbagliata, la finestra lo dice e il bot passa alle altre. Bastano Groq + Gemini, ma le AI gratuite a volte sono
+intasate: con anche Cerebras e Mistral il bot non resta mai senza AI e risponde in pochi secondi.
 
 ## 2. Avvio
 1. Apri MetaTrader 5 e fai il login al conto (prima la **DEMO**).
@@ -57,6 +61,8 @@ mai senza AI.
 - Vuoi un'altra immagine? Metti una foto chiamata **ROBOT.png** (o ROBOT.jpg) accanto al .bat e riavvia: la ritaglia e la anima da solo.
 - **RADAR DELL'ORO** (sotto il robot): i 7 timeframe colorati (verde su, rosso giù), la previsione sul prossimo dato
   (prima/dopo/fuori), il calendario di tutte le valute, le notizie, gli altri mercati, il piano della sessione, il COT e il conto.
+- **Analisti**: i voti dei 4 analisti (tecnico, istituzionale, macro, statistico) e la fase del mercato.
+- **MEMORIA E AUTO-APPRENDIMENTO**: le condizioni in cui vince e perde di più, cosa fa l'oro in certe situazioni (Londra che rompe l'Asia, sweep, New York volatile) e la versione del manuale.
 - Linee gialle verticali sul grafico: i dati rossi in arrivo.
 - Bottone **STOP entrate**: niente nuove entrate (il trade aperto continua a essere gestito). **RIPRENDI** per ripartire.
 - Sul grafico: linee di entrata, stop, obiettivo e frecce delle decisioni (per rivedere la giornata).

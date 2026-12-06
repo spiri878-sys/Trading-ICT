@@ -23,6 +23,10 @@ lo compila il lanciatore con MetaEditor). Generico per ogni broker, demo/reale; 
 l'utente; protezioni rischio/giornaliere tolte su sua richiesta (stop obbligatorio, una posizione, solo a mercato restano).
 Kit: vps_kit/dist/XAUUSD_PREDICT_AI.zip (AVVIA_PREDICT_AI.bat, LEGGIMI_PREDICT_AI.md, CHIAVI_esempio.txt). Robot animato del
 pannello (scripts/predict_ai_robot.py); la foto ROBOT.png dell'utente (immagine di terzi) NON va nel repository.
+Aggiunti: RADAR, zone sul grafico, 4 analisti + avvocato del diavolo, liquidita'/sweep/fase/pressione, memoria di mercato e
+statistiche per condizione (python/xai/predict/memoria.py), manuale versionato con ritorno alla versione stabile, avvio
+automatico dall'EA (DLL ShellExecute), AI: groq/gemini/cerebras/mistral/openrouter (Gemini gratuito spesso intasato:
+consigliate chiavi Cerebras e Mistral). Le chiavi dell'utente sono SOLO nello zip personale (gitignored), mai nel repo.
 Branch di lavoro: `claude/gifted-cannon-3ud35m` (commit e push lì, niente PR se non chiesta). Piano completo:
 `football/PIANO_MACCHINA.md` (punti 0-14): seguilo, piccoli passi, aggiornamento in chat dopo ogni passo.
 

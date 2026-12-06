@@ -30,17 +30,22 @@ class Provider:
     key: str | None = None
     models: list = field(default_factory=list)
     disabled: str = ""
+    extra: dict = field(default_factory=dict)   # extra request fields (e.g. shorter "thinking"), dropped if refused
+    max_out: int = 4096                         # Groq counts prompt + max_tokens against its per-minute limit
 
 
 DEFAULTS = [
     Provider("groq", "https://api.groq.com/openai/v1", "GROQ_API_KEY",
              [r"gpt-oss-120b", r"llama-3\.3-70b", r"llama-4-maverick", r"qwen3?-.*32b", r"kimi", r"llama-4-scout",
-              r"gpt-oss-20b"], 900),
+              r"gpt-oss-20b"], 900, max_out=2500,
+             extra={"reasoning_effort": "low", "response_format": {"type": "json_object"}}),
     Provider("gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY",
              [r"gemini-[\d.]+-flash$", r"gemini-flash-latest", r"gemini-[\d.]+-flash(?!.*(tts|image|live|audio))",
-              r"gemini-[\d.]+-flash-lite"], 200, vision=True),
+              r"gemini-[\d.]+-flash-lite"], 200, vision=True, extra={"reasoning_effort": "low"}),
     Provider("openrouter", "https://openrouter.ai/api/v1", "OPENROUTER_API_KEY",
              [r":free$"], 45),
+    Provider("mistral", "https://api.mistral.ai/v1", "MISTRAL_API_KEY",
+             [r"mistral-large-latest", r"mistral-medium-latest", r"magistral-medium-latest", r"mistral-small-latest"], 900),
     Provider("cerebras", "https://api.cerebras.ai/v1", "CEREBRAS_API_KEY",
              [r"gpt-oss-120b", r"llama-3\.3-70b", r"qwen.*", r"llama"], 900),
     Provider("ollama", "http://127.0.0.1:11434/v1", None, [r".*"], 100000),
@@ -93,7 +98,7 @@ def extract_json(text: str) -> dict | None:
 
 
 class Chain:
-    def __init__(self, keys: dict, state_dir: Path, providers: list | None = None, http=None, timeout_s: float = 45.0,
+    def __init__(self, keys: dict, state_dir: Path, providers: list | None = None, http=None, timeout_s: float = 60.0,
                  use_ollama: bool = False):
         import copy
         self.providers = [copy.deepcopy(p) for p in (providers or DEFAULTS)]
@@ -106,6 +111,7 @@ class Chain:
         self.http = http or self._http
         self.timeout = timeout_s
         self.cool = {}                       # (prov, model) -> unix until
+        self.no_extra = set()                # (prov, model) that refused the extra fields
         self.counts = self._load_counts()
         self.last_used = ""
         self.log = []
@@ -197,18 +203,29 @@ class Chain:
 
     # -------------------------------------------------------------- ask
     def ask(self, system: str, user: str, image_png: bytes | None = None, avoid: str = "", max_tokens: int = 1800,
-            want_json: bool = True, temperature: float = 0.3) -> dict:
+            want_json: bool = True, temperature: float = 0.3, prefer_vision: bool = True) -> dict:
         """Returns {"ok", "json"/"text", "ai", "model"}. Tries providers in order (avoid = provider to skip first,
         used for the devil's advocate / consistency check so that a different AI answers)."""
         self.discover()
+        # reasoning models spend part of max_tokens "thinking": too little room = answer cut in half (not JSON)
+        max_tokens = max(int(max_tokens), 4096)
         order = sorted(self.providers, key=lambda p: (p.name == avoid, 0))
-        if image_png is not None:
+        if image_png is not None and prefer_vision:
             order = sorted(order, key=lambda p: (not p.vision, p.name == avoid))
         now = time.time()
+        deadline = now + 150                       # never stay stuck on slow/overloaded AIs: at most ~2.5 minutes
+        tried = set()
         for p in order:
             if p.disabled:
                 continue
+            slow_here = 0
             for m in p.models:
+                if time.time() > deadline:
+                    self.log.append("tempo massimo per questa domanda superato")
+                    return {"ok": False, "errore": "AI troppo lente in questo momento"}
+                if slow_here >= 2 and len(order) > 1 and any(q.name not in tried and not q.disabled for q in order
+                                                              if q is not p):
+                    break                              # 2 slow/overloaded models here: try the next AI first
                 k = (p.name, m)
                 if self.cool.get(k, 0) > now or self.counts.get(f"{p.name}|{m}", 0) >= p.daily:
                     continue
@@ -218,8 +235,12 @@ class Chain:
                         "url": "data:image/png;base64," + base64.b64encode(image_png).decode()}}]
                 body = {"model": m, "messages": [{"role": "system", "content": system},
                                                  {"role": "user", "content": content}],
-                        "temperature": temperature, "max_tokens": max_tokens}
-                st, js, hd = self.http("POST", f"{p.base}/chat/completions", p.key, body)
+                        "temperature": temperature, "max_tokens": min(max_tokens, p.max_out)}
+                use_extra = p.extra and k not in self.no_extra
+                st, js, hd = self.http("POST", f"{p.base}/chat/completions", p.key, {**body, **p.extra} if use_extra else body)
+                if st == 400 and use_extra:                         # model refuses the extra field: retry plain, remember
+                    self.no_extra.add(k)
+                    st, js, hd = self.http("POST", f"{p.base}/chat/completions", p.key, body)
                 if st == 200:
                     self._bump(p.name, m)
                     try:
@@ -232,6 +253,7 @@ class Chain:
                     j = extract_json(text) if want_json else None
                     if want_json and j is None:
                         self.log.append(f"{p.name}/{m}: risposta non JSON")
+                        self.cool[k] = now + 300
                         continue
                     self.last_used = f"{p.name}/{m}"
                     return {"ok": True, "json": j, "text": text, "ai": p.name, "model": m}
@@ -241,11 +263,20 @@ class Chain:
                 if st == 404:
                     p.models = [x for x in p.models if x != m]
                     continue
+                if st != 200:
+                    self.log.append(f"{p.name}/{m}: HTTP {st}")
                 if st == 429:
                     ra = hd.get("retry-after") or hd.get("Retry-After")
-                    daily = "day" in str(js).lower() or "daily" in str(js).lower() or "quota" in str(js).lower()
+                    e = str(js).lower()                             # per-day limit (long pause) or per-minute (short)
+                    daily = any(x in e for x in ("perday", "per day", "(tpd)", "(rpd)", "daily"))
                     wait = 3600 * 3 if daily else (float(ra) if ra and str(ra).replace(".", "").isdigit() else 60)
                     self.cool[k] = now + wait
+                    slow_here += 1
                     continue
-                self.cool[k] = now + (30 if st == 0 else 120)       # network / 5xx: short pause
+                # timeout: this model is too slow now (10 min pause); overloaded 503 / other errors: 5 min; network: 1 min
+                err = str(js).lower()
+                self.cool[k] = now + (600 if "timeout" in err else 60 if st == 0 else 300)
+                slow_here += 1
+                self.log.append(f"{p.name}/{m}: errore {st}, in pausa")
+            tried.add(p.name)
         return {"ok": False, "errore": "nessuna AI disponibile in questo momento"}

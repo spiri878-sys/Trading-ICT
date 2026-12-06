@@ -25,7 +25,7 @@ from xai.predict import llm  # noqa: E402
 from xai.predict.engine import Engine, run_forever  # noqa: E402
 from xai.predict.feeds import News, Positioning  # noqa: E402
 
-KEY_NAMES = ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "CEREBRAS_API_KEY")
+KEY_NAMES = ("GROQ_API_KEY", "GEMINI_API_KEY", "CEREBRAS_API_KEY", "MISTRAL_API_KEY", "OPENROUTER_API_KEY")
 
 
 def install_ea(mt5) -> str:

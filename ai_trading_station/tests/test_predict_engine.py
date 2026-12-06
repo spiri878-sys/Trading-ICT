@@ -290,3 +290,35 @@ def test_panel_radar_lines(tmp_path):
     assert "linee_eventi" in st
     assert "Massimo di ieri" in st["zone"] and st["sessione"] and float(st["spread"]) >= 0
     assert st["radar_decisioni"] and st["radar_risultati"]
+
+
+def test_llm_extra_refused_slow_and_minute_limits(tmp_path):
+    from xai.predict import llm
+    calls = []
+
+    def http(method, url, key, body=None):
+        if method == "GET":
+            return 200, {"data": [{"id": "gemini-9-flash"}, {"id": "gemini-9-flash-lite"}]}, {}
+        calls.append((body["model"], "reasoning_effort" in body))
+        if body["model"] == "gemini-9-flash":
+            return 0, {"error": "TimeoutError"}, {}
+        if "reasoning_effort" in body:
+            return 400, {"error": "invalid argument"}, {}
+        return 200, {"choices": [{"message": {"content": '{"ok": true}'}}]}, {}
+    c = llm.Chain({"GEMINI_API_KEY": "x"}, tmp_path, providers=[p for p in llm.DEFAULTS if p.name == "gemini"], http=http)
+    r = c.ask("s", "u")
+    assert r["ok"] and r["model"] == "gemini-9-flash-lite"
+    assert ("gemini-9-flash-lite", False) in calls                 # retried without the refused field
+    n = len(calls)
+    c.ask("s", "u")
+    assert all(m != "gemini-9-flash" for m, _ in calls[n:])        # slow model paused, not retried each time
+    assert ("gemini", "gemini-9-flash-lite") in c.no_extra
+
+    def http429(method, url, key, body=None):
+        if method == "GET":
+            return 200, {"data": [{"id": "gemini-9-flash"}]}, {}
+        return 429, {"error": "Quota exceeded for metric GenerateRequestsPerMinutePerProjectPerModel-FreeTier"}, {}
+    c2 = llm.Chain({"GEMINI_API_KEY": "x"}, tmp_path, providers=[p for p in llm.DEFAULTS if p.name == "gemini"], http=http429)
+    c2.ask("s", "u")
+    import time as _t
+    assert c2.cool[("gemini", "gemini-9-flash")] - _t.time() < 120  # per-minute limit: short pause, not 3 hours

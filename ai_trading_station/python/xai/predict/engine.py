@@ -19,6 +19,7 @@ import pandas as pd
 
 from .. import mtf, sessions, ta
 from . import fascicolo as F
+from . import memoria as M
 from . import trader as T
 from .broker import Broker
 from .virtual import VirtualBroker, simulate
@@ -146,6 +147,10 @@ class Engine:
                     if times:
                         ev[k] = F.event_reaction_stats(m15, sorted(set(times))[-60:])
             self.stats["eventi"] = ev
+            try:
+                self.stats["memoria_mercato"] = M.market_memory(m15, h1, self.broker.market_frames("H1", 6000))
+            except Exception as e:  # noqa: BLE001
+                self.stats["memoria_mercato"] = {"errore": type(e).__name__}
             self.stats["t"] = self.clock()
         except Exception as e:  # noqa: BLE001
             self.errors.append(f"statistiche: {e}")
@@ -172,6 +177,9 @@ class Engine:
             "tipo_conto": acc.get("tipo_conto"), "broker": acc.get("broker"),
             "casi_simili": self._similar(),
             "posizionamento": self.positioning.get() if self.positioning else "non disponibile",
+            "memoria_di_mercato": self.stats.get("memoria_mercato", {}),
+            "situazione_attuale": self.S.get("condizioni_ora", {}),
+            "mie_statistiche_per_condizione": M.own_stats(self.mem.trades(), self.mem.ideas()),
         }
         if h1m:
             extra["altri_mercati_h1"] = F.intermarket_check(h1m, now, 0)
@@ -203,10 +211,16 @@ class Engine:
 
     def decide_entry(self, now, cal, tick, why: str):
         price = (tick["bid"] + tick["ask"]) / 2
+        try:
+            self.S["condizioni_ora"] = M.conditions_now(self.frames, self.broker.market_frames("M15", 120), now, cal)
+        except Exception as e:  # noqa: BLE001
+            self.S["condizioni_ora"] = {}
+            self.errors.append(f"condizioni: {type(e).__name__}")
         f = self.dossier(now, cal, None, tick)
         text = F.to_text(f)
         a15 = f["timeframe"]["letture"].get("M15", {}).get("atr")
-        r1 = self.chain.ask(T.SYSTEM, f"Risveglio: {why}.\n{T.ENTRY_SCHEMA}\n\nFASCICOLO:\n{text}", self._image())
+        r1 = self.chain.ask(T.SYSTEM, f"Risveglio: {why}.\n{T.ENTRY_SCHEMA}\n\nFASCICOLO:\n{text}", self._image(),
+                            prefer_vision=False)
         if not r1.get("ok"):
             self.say("Nessuna AI disponibile: non apro niente")
             return
@@ -232,7 +246,7 @@ class Engine:
         direction = 1 if d["decisione"] == "BUY" else -1
         # second trader: devil's advocate + independent decision (a different AI when possible)
         r2 = self.chain.ask(T.SYSTEM, f"{T.SECOND}\n\nPROPOSTA DEL COLLEGA:\n{json.dumps(r1['json'], ensure_ascii=False)[:3000]}"
-                                      f"\n\nFASCICOLO:\n{text}", None, avoid=r1["ai"], max_tokens=900)
+                                      f"\n\nFASCICOLO:\n{text}", self._image(), avoid=r1["ai"], max_tokens=900)
         second = r2.get("json") if r2.get("ok") else None
         agree = bool(second) and str(second.get("decisione", "")).upper() == d["decisione"]
         fid = d["fiducia"]
@@ -283,7 +297,8 @@ class Engine:
         self.S["aperta"] = {"ora": str(now), "dir": direction, "entrata": entry, "stop_iniziale": d["stop"],
                             "obiettivo": d["obiettivo"], "fiducia": d.get("fiducia_finale", d["fiducia"]),
                             "regime": d["regime"], "controllo": d["controllo"], "motivo": d["motivo"],
-                            "lotti": self.lot(), "virtuale": tgt is self.virtual}
+                            "lotti": self.lot(), "virtuale": tgt is self.virtual,
+                            "condizioni": M.tags_text(self.S.get("condizioni_ora") or {})}
         self.S["idea_in_attesa"] = None
         self.say(f"ENTRATO {'BUY' if direction > 0 else 'SELL'} a mercato {entry} stop {d['stop']} obiettivo {d['obiettivo']}"
                  f" ({'virtuale' if tgt is self.virtual else 'REALE'})")
@@ -293,7 +308,8 @@ class Engine:
             return
         ideas = self.mem.ideas()
         ideas.append({"ora": str(now), "dir": direction, "entrata": price, "stop": stop, "obiettivo": target,
-                      "perche_scartata": why, "fiducia": d.get("fiducia"), "regime": d.get("regime"), "R": None})
+                      "perche_scartata": why, "fiducia": d.get("fiducia"), "regime": d.get("regime"), "R": None,
+                      "condizioni": M.tags_text(self.S.get("condizioni_ora") or {})})
         self.mem.save_ideas(ideas)
 
     def manage(self, now, cal, tick, pos, why):
@@ -349,6 +365,7 @@ class Engine:
                "entrata": op["entrata"], "stop_iniziale": op["stop_iniziale"], "obiettivo": op["obiettivo"],
                "uscita": exit_p, "lotti": op["lotti"], "profitto": profit, "R": R, "fiducia": op["fiducia"],
                "regime": op["regime"], "controllo": op["controllo"], "virtuale": op["virtuale"], "motivo": op["motivo"],
+               "condizioni": op.get("condizioni", ""),
                "R_fissa_4R72h": "", "R_solo_stop_obiettivo": ""}
         self.mem.trade(row)
         self.S["aperta"] = None
@@ -435,8 +452,13 @@ class Engine:
                                          f"LEZIONI: {json.dumps(self.mem.lessons(60), ensure_ascii=False)[:9000]}\n"
                                          f"MANUALE ATTUALE: {json.dumps(self.mem.manual(), ensure_ascii=False)}", None, max_tokens=1500)
             if r.get("ok") and isinstance(r["json"].get("manuale"), list):
-                self.mem._write(self.mem.f_manual, {"manuale": r["json"]["manuale"][:25], "settimana": wk,
-                                                    "cambio": r["json"].get("cosa_cambio_la_prossima_settimana", "")})
+                hist = self.mem._read(self.dir / "manuale_versioni.json", [])
+                man, hist, note = M.manual_guard(hist, self.mem.trades(), r["json"]["manuale"][:25], wk)
+                self.mem._write(self.dir / "manuale_versioni.json", hist)
+                self.mem._write(self.mem.f_manual, {"manuale": man, "settimana": wk, "versione": len(hist),
+                                                    "cambio": note or r["json"].get("cosa_cambio_la_prossima_settimana", "")})
+                if note:
+                    self.say(note)
                 self.S["riunione"] = wk
                 self.say("Riunione del venerdi': manuale riscritto")
 
@@ -633,6 +655,23 @@ class Engine:
             r["zone"] = ""
             self.errors.append(f"zone: {type(e).__name__}")
         try:
+            own = M.own_stats(self.mem.trades(), self.mem.ideas())
+            best = (own.get("migliori") or [None])[0]
+            worst = (own.get("peggiori") or [None])[0]
+            mm = self.stats.get("memoria_mercato") or {}
+            hint = []
+            for key, label in (("rompe_massimo_asia", "Londra rompe max Asia"), ("sweep_poi_inversione", "sweep->inversione"),
+                               ("ny_apre_con_alta_volatilita", "NY molto volatile")):
+                x = mm.get(key) or {}
+                if x.get("riuscita_pct") is not None:
+                    hint.append(f"{label}: riesce {x['riuscita_pct']}% ({x['casi']} casi)")
+            r["radar_memoria"] = ((f"meglio: {best['condizione']} {best['vinti_pct']}% vinti | " if best else "") +
+                                  (f"peggio: {worst['condizione']} {worst['R_medio']}R | " if worst else "") +
+                                  (" | ".join(hint) or "memoria di mercato in calcolo (una volta al giorno)") +
+                                  f" | manuale v{len(self.mem._read(self.dir / 'manuale_versioni.json', [])) or 1}")
+        except Exception:  # noqa: BLE001
+            r["radar_memoria"] = "-"
+        try:
             r["radar_decisioni"] = self.last_decisions()
         except Exception:  # noqa: BLE001
             r["radar_decisioni"] = "-"
@@ -731,6 +770,9 @@ class Engine:
             "motivo": T.ascii_text(d.get("motivo", ""), 300), "obiezioni": T.ascii_text("; ".join(d.get("obiezioni", [])), 220),
             "stop": d.get("stop", ""), "obiettivo": d.get("obiettivo", ""), "ora_decisione": d.get("ora", ""),
             "racconto": T.ascii_text(self.S.get("racconto", ""), 420),
+            "analisti": T.ascii_text(" | ".join(f"{k[:5].upper()} {str((v or {}).get('voto', '-')).upper()}"
+                                                for k, v in (d.get("analisti") or {}).items() if isinstance(v, dict))
+                                     + (f" | fase {d.get('fase_mercato')}" if d.get("fase_mercato") else ""), 160),
             "pos_entrata": pos["entrata"] if pos else "", "pos_stop": pos["stop"] if pos else "",
             "pos_obiettivo": pos["obiettivo"] if pos else "",
             "decisione_server": int(pd.Timestamp(d["ora"]).timestamp()) + int(self.broker.offset or 0)

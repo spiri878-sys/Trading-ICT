@@ -255,6 +255,8 @@ void DrawRadar(string &k[], string &v[], const int x0, const int y0)
    y = Wrapped(PAI_PFX + "rpl", x0 + 10, y, Get(k, v, "radar_piano"), dim, mx, 8, 4) + 3;
    Label(PAI_PFX + "rh6", x0 + 10, y, "GRANDI SPECULATORI (COT)", neon, 8); y += 15;
    y = Wrapped(PAI_PFX + "rct", x0 + 10, y, Get(k, v, "radar_cot"), dim, mx, 8, 2) + 3;
+   Label(PAI_PFX + "rh10", x0 + 10, y, "MEMORIA E AUTO-APPRENDIMENTO", neon, 8); y += 15;
+   y = Wrapped(PAI_PFX + "rme", x0 + 10, y, Get(k, v, "radar_memoria"), txt, mx, 8, 4) + 3;
    Label(PAI_PFX + "rh8", x0 + 10, y, "ULTIME DECISIONI", neon, 8); y += 15;
    y = Wrapped(PAI_PFX + "rdc", x0 + 10, y, Get(k, v, "radar_decisioni"), txt, mx, 8, 4) + 3;
    Label(PAI_PFX + "rh9", x0 + 10, y, "RISULTATI", neon, 8); y += 15;
@@ -335,7 +337,7 @@ void DrawPanel()
    int mx = (W - 30) / 7;
    color bg = C'8,20,48', neon = C'30,136,255', txt = C'220,232,255', dim = C'140,160,200';
    Rect(PAI_PFX + "bg", x0, y0, W, 600, bg, neon);
-   Robot(x0 + W + 6, y0);
+   Robot(x0 + W + 342, y0);
    Label(PAI_PFX + "title", x0 + 14, y0 + 8, "XAUUSD PREDICT AI", neon, 16, "Segoe UI Black");
    Label(PAI_PFX + "sub", x0 + 14, y0 + 36, _Symbol + "  |  " + ModeText() + "  |  lotto " + DoubleToString(InpLotto, 2) +
          "  |  " + (AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_REAL ? "CONTO REALE" : "CONTO DEMO"), dim, 9);
@@ -363,6 +365,7 @@ void DrawPanel()
    Label(PAI_PFX + "fid", x0 + 170, y + 6, "fiducia " + Get(k, v, "fiducia") + "/10", txt, 11);
    Label(PAI_PFX + "fid2", x0 + 170, y + 26, "SL " + Get(k, v, "stop") + "   TP " + Get(k, v, "obiettivo"), dim, 9);
    y += 52;
+   Label(PAI_PFX + "anl", x0 + 14, y, "Analisti: " + Get(k, v, "analisti"), txt, 8); y += 18;
    Label(PAI_PFX + "h1", x0 + 14, y, "PERCHE'", neon, 9); y += 16;
    y = Wrapped(PAI_PFX + "mot", x0 + 14, y, Get(k, v, "motivo"), txt, mx) + 4;
    Label(PAI_PFX + "h2", x0 + 14, y, "AVVOCATO DEL DIAVOLO", neon, 9); y += 16;
@@ -381,7 +384,7 @@ void DrawPanel()
    string err = Get(k, v, "errori") + " " + Get(k, v, "messaggio");
    Label(PAI_PFX + "err", x0 + 14, y, StringLen(err) > 1 ? err : " ", clrOrange, 8); y += 18;
    ObjectSetInteger(0, PAI_PFX + "bg", OBJPROP_YSIZE, y - y0 + 6);
-   DrawRadar(k, v, x0 + W + 6, y0 + 168);
+   DrawRadar(k, v, x0 + W + 6, y0);
    DrawZones(k, v);
 
    HLine(PAI_PFX + "sl", StringToDouble(Get(k, v, "pos_stop")), C'255,80,80', "PREDICT AI stop");
@@ -477,7 +480,7 @@ void OnDeinit(const int reason)
 void OnTimer()
 {
    g_frame = (g_frame + 1) % 12;
-   Robot(10 + InpLarghezza + 6, 25);
+   Robot(10 + InpLarghezza + 342, 25);
    ChartRedraw(0);
    if(++g_ticks % 33 != 0) return;
    WriteSettings();

@@ -86,7 +86,66 @@ def tf_block(tf: str, df: pd.DataFrame) -> dict:
         "ultimo_minimo_swing": _round(sl[2]) if sl else None,
         "fvg_aperto_vicino": nearest(st.fvgs, "bottom", "top"),
         "order_block_vicino": nearest(st.order_blocks, "low", "high"),
+        "liquidita": liquidity(win, st, c, a),
+        "fase": phase(win, r.regime, r.vol_ratio, a),
+        "pressione": pressure(win),
     }
+
+
+def liquidity(win: pd.DataFrame, st, c: float, a: float) -> dict:
+    """Where the stops are: buy-side liquidity (swing highs / equal highs above the price), sell-side liquidity
+    (swing lows / equal lows below), and the last liquidity sweep / stop hunt (wick beyond a swing, close back in)."""
+    n = len(win)
+    highs = [x[2] for x in st.swings_high[-30:]]
+    lows = [x[2] for x in st.swings_low[-30:]]
+    tol = 0.1 * a if a else 0.0
+    eqh = sorted({round((x + y) / 2, 2) for x, y in ta.equal_levels(highs, tol)})
+    eql = sorted({round((x + y) / 2, 2) for x, y in ta.equal_levels(lows, tol)})
+    above = sorted(p for p in highs if p > c)
+    below = sorted((p for p in lows if p < c), reverse=True)
+    sw = st.sweeps[-1] if st.sweeps else None
+    return {
+        "buy_side_sopra": [_round(x) for x in above[:3]],
+        "sell_side_sotto": [_round(x) for x in below[:3]],
+        "equal_highs": [x for x in eqh if x > c][:3], "equal_lows": [x for x in eql if x < c][-3:],
+        "ultimo_sweep": ({"tipo": "stop hunt sopra (presa liquidita' buy-side)" if sw["dir"] < 0 else
+                          "stop hunt sotto (presa liquidita' sell-side)", "livello": _round(sw["level"]),
+                          "barre_fa": n - 1 - sw["i"], "profondita_atr": _round(sw["depth_atr"])} if sw else None),
+    }
+
+
+def phase(win: pd.DataFrame, regime: str, vol_ratio: float, a: float) -> dict:
+    """Market phase in words: trend up/down, range, high/low volatility, and for a range after a fall or after a
+    rise a possible accumulation or distribution (Wyckoff-style reading, a hint, not a certainty)."""
+    c = win["close"]
+    vol = "alta" if vol_ratio >= 1.4 else "bassa" if vol_ratio <= 0.7 else "normale"
+    out = {"regime": regime, "volatilita": vol}
+    if regime in ("RANGE", "COMPRESSION") and len(win) >= 120 and a:
+        prior = float(c.iloc[-60] - c.iloc[-120])
+        rng = win.iloc[-60:]
+        if abs(prior) > 3 * a:
+            out["fase_possibile"] = ("accumulazione (laterale dopo un calo)" if prior < 0 else
+                                     "distribuzione (laterale dopo una salita)")
+        out["range"] = {"max": _round(rng["high"].max()), "min": _round(rng["low"].min())}
+    elif regime in ("STRONG_TREND", "WEAK_TREND"):
+        out["fase_possibile"] = "trend rialzista" if float(c.iloc[-1] - c.iloc[-50]) > 0 else "trend ribassista"
+    return out
+
+
+def pressure(win: pd.DataFrame, n: int = 20) -> dict:
+    """Buyers vs sellers on the last n bars. Real order flow does not exist on a CFD: this uses the broker tick volume
+    of up vs down bars and where the bars close in their range (a proxy, declared as such)."""
+    w = win.iloc[-n:]
+    if not len(w):
+        return {}
+    rng = (w["high"] - w["low"]).replace(0, np.nan)
+    pos = ((w["close"] - w["low"]) / rng).mean()
+    out = {"chiusura_media_nel_range_pct": _round(100 * pos, 0) if pos == pos else None}
+    if "tick_volume" in w and w["tick_volume"].sum() > 0:
+        up = w.loc[w["close"] > w["open"], "tick_volume"].sum()
+        out["volume_barre_su_pct"] = _round(100 * up / w["tick_volume"].sum(), 0)
+    out["nota"] = "stima da volume tick e chiusure (non e' order flow reale)"
+    return out
 
 
 def timeframes(frames: dict) -> dict:
