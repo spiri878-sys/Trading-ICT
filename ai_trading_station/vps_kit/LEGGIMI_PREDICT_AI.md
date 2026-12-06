@@ -37,6 +37,9 @@ mai senza AI.
 4. Trascina **XAUUSD_PREDICT_AI** sul grafico dell'oro (XAUUSD, GOLD, XAUUSD.r... qualsiasi timeframe).
    Impostazioni: **Lotto** (lo scegli tu), **Modalità** OSSERVAZIONE (trade virtuali) o TRADING (ordini veri).
 5. Lascia aperta la finestra nera: è il cervello. Se si ferma, riparte da sola dopo 30 secondi.
+6. **Dalla seconda volta in poi non serve più il .bat**: il primo avvio copia tutto dentro MetaTrader, e quando l'EA è
+   sul grafico avvia (e riavvia) il cervello da solo. Serve solo una spunta: proprietà dell'EA > scheda **Dipendenze** >
+   **Consenti importazione DLL**. Il cervello parte in una finestra ridotta a icona; ne gira sempre uno solo.
 
 ## 3. Modalità TRADING (quando decidi tu)
 - In MT5 attiva il pulsante **Algo Trading** (verde) in alto: senza, il cervello non può mandare ordini.

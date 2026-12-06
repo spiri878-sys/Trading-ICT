@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -71,6 +72,41 @@ def install_robot(mt5) -> str:
         return f"Robot del pannello non installato ({e}): il bot funziona lo stesso"
 
 
+APP_DIR = "PREDICT_AI_APP"
+LOCK_PORT = 47917
+
+
+def single_instance():
+    """Only one brain at a time (the EA may try to start it again): a local port works as a lock."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        s.bind(("127.0.0.1", LOCK_PORT))
+        s.listen(1)
+        return s
+    except OSError:
+        return None
+
+
+def install_app(mt5) -> str:
+    """Copies the whole kit (launcher, keys, code) inside the terminal's MQL5\\Files\\PREDICT_AI_APP: from then on the
+    EA starts the brain by itself when it is loaded on the chart (and restarts it if it stops)."""
+    kit = ROOT.parent
+    dst = Path(mt5.terminal_info().data_path) / "MQL5" / "Files" / APP_DIR
+    try:
+        if kit.resolve() == dst.resolve():
+            return "Avvio automatico dall'EA: attivo"
+        ign = shutil.ignore_patterns("__pycache__", "*.pyc", "*.log")
+        for name in ("AVVIA_PREDICT_AI.bat", "requirements_predict_ai.txt", "LEGGIMI_PREDICT_AI.md", "CHIAVI_esempio.txt",
+                     "CHIAVI.txt", "ROBOT.png", "ROBOT.jpg"):
+            if (kit / name).exists():
+                dst.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(kit / name, dst / name)
+        shutil.copytree(ROOT, dst / ROOT.name, dirs_exist_ok=True, ignore=ign)
+        return "Avvio automatico dall'EA: installato (d'ora in poi basta caricare l'EA sul grafico)"
+    except Exception as e:  # noqa: BLE001
+        return f"Avvio automatico non installato ({e}): usa AVVIA_PREDICT_AI.bat"
+
+
 def ollama_up() -> bool:
     try:
         with urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=2):
@@ -81,6 +117,10 @@ def ollama_up() -> bool:
 
 def main():
     import MetaTrader5 as mt5  # noqa: PLC0415
+    lock = single_instance()
+    if lock is None:
+        print("XAUUSD PREDICT AI e' gia' in esecuzione: questa copia si chiude.")
+        sys.exit(3)
     print("=" * 78)
     print(" XAUUSD PREDICT AI - trader AI H24 sull'oro (qualsiasi broker, demo o reale)")
     print("=" * 78)
@@ -96,6 +136,7 @@ def main():
           f"saldo {acc.balance} {acc.currency}")
     print(install_ea(mt5))
     print(install_robot(mt5))
+    print(install_app(mt5))
     folder = Path(mt5.terminal_info().data_path) / "MQL5" / "Files" / "PREDICT_AI"
     folder.mkdir(parents=True, exist_ok=True)
     keys = {k: os.environ[k] for k in KEY_NAMES if os.environ.get(k)}

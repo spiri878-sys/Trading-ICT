@@ -16,6 +16,11 @@ input double        InpLotto          = 0.01;              // Lotto (lo decidi t
 input ENUM_PAI_MODE InpModalita       = PAI_OSSERVAZIONE;  // OSSERVAZIONE = trade virtuali, TRADING = ordini veri
 input int           InpAnniCalendario = 6;                 // Anni di storico eventi USD per le statistiche
 input int           InpLarghezza      = 520;               // Larghezza del pannello (pixel)
+input bool          InpAvvioAutomatico = true;             // Avvia (e riavvia) da solo il cervello AI sul PC
+
+#import "shell32.dll"
+int ShellExecuteW(int hwnd, string operation, string file, string parameters, string directory, int show);
+#import
 
 #define PAI_DIR    "PREDICT_AI"
 #define PAI_PFX    "PAI_"
@@ -28,6 +33,8 @@ int      g_lines = 0;
 int      g_frame = 0;
 int      g_ticks = 0;
 string   g_robot = "blu";
+datetime g_last_launch = 0;
+string   g_launch_msg = "";
 
 //+------------------------------------------------------------------+
 string ModeText() { return (InpModalita == PAI_TRADING) ? "TRADING" : "OSSERVAZIONE"; }
@@ -336,13 +343,14 @@ void DrawPanel()
    int y = y0 + 60;
    if(!ok)
    {
-      Label(PAI_PFX + "wait", x0 + 14, y, "In attesa del trader AI: avvia AVVIA_PREDICT_AI.bat sul PC", clrOrange, 10);
+      Label(PAI_PFX + "wait", x0 + 14, y, g_launch_msg != "" ? g_launch_msg : "In attesa del trader AI...", clrOrange, 9);
       return;
    }
    ObjectDelete(0, PAI_PFX + "wait");
    long upd = StringToInteger(Get(k, v, "aggiornato"));
    bool alive = MathAbs((long)TimeGMT() - upd) < 120;
-   Label(PAI_PFX + "alive", x0 + 14, y, alive ? "AI collegata" : "AI NON collegata da piu' di 2 minuti", alive ? clrLime : clrRed, 9);
+   Label(PAI_PFX + "alive", x0 + 14, y, alive ? "AI collegata" : (g_launch_msg != "" ? g_launch_msg : "AI NON collegata da piu' di 2 minuti"), alive ? clrLime : clrRed, 9);
+   if(!alive && g_launch_msg != "") y += 16;
    Label(PAI_PFX + "mkt", x0 + 200, y, "mercato " + Get(k, v, "mercato") + "   budget AI " + Get(k, v, "budget_ai"), dim, 9);
    y += 18;
    Label(PAI_PFX + "ses", x0 + 14, y, "Sessione " + Get(k, v, "sessione") + "   spread " + Get(k, v, "spread") +
@@ -409,6 +417,36 @@ void Screenshot()
       Print("PREDICT AI: foto del grafico non salvata, errore ", GetLastError());
 }
 
+// avvio automatico: se il cervello AI non scrive da 90 secondi, lancia AVVIA_PREDICT_AI.bat (copiato dal primo avvio
+// in MQL5\\Files\\PREDICT_AI_APP). Un solo cervello alla volta: se e' gia' acceso, la copia nuova si chiude da sola.
+bool BrainAlive()
+{
+   string k[], v[];
+   if(!ReadStatus(k, v)) return false;
+   return MathAbs((long)TimeGMT() - StringToInteger(Get(k, v, "aggiornato"))) < 90;
+}
+
+void AutoStart()
+{
+   if(!InpAvvioAutomatico || BrainAlive()) { g_launch_msg = ""; return; }
+   if(TimeLocal() - g_last_launch < 180) return;
+   string dir = TerminalInfoString(TERMINAL_DATA_PATH) + "\\MQL5\\Files\\PREDICT_AI_APP";
+   if(!FileIsExist("PREDICT_AI_APP\\AVVIA_PREDICT_AI.bat"))
+   {
+      g_launch_msg = "Prima volta: fai doppio clic su AVVIA_PREDICT_AI.bat (poi parte da solo)";
+      return;
+   }
+   if(!MQLInfoInteger(MQL_DLLS_ALLOWED))
+   {
+      g_launch_msg = "Per l'avvio automatico: proprieta' EA > Dipendenze > spunta 'Consenti importazione DLL'";
+      return;
+   }
+   g_last_launch = TimeLocal();
+   int r = ShellExecuteW(0, "open", dir + "\\AVVIA_PREDICT_AI.bat", "", dir, 7);
+   g_launch_msg = (r > 32) ? "Avvio del cervello AI in corso (finestra ridotta a icona)..." : "Avvio automatico non riuscito (codice " + IntegerToString(r) + ")";
+   Print("PREDICT AI: ", g_launch_msg);
+}
+
 //+------------------------------------------------------------------+
 int OnInit()
 {
@@ -417,6 +455,7 @@ int OnInit()
    WriteSettings();
    ExportCalendar();
    EventSetMillisecondTimer(150);   // animazione del robot; il lavoro vero ogni 5 secondi
+   AutoStart();
    DrawPanel();
    Print("PREDICT AI: pannello pronto su ", _Symbol, " modalita ", ModeText(), " lotto ", DoubleToString(InpLotto, 2));
    return INIT_SUCCEEDED;
@@ -442,6 +481,7 @@ void OnTimer()
    ChartRedraw(0);
    if(++g_ticks % 33 != 0) return;
    WriteSettings();
+   AutoStart();
    if(TimeCurrent() - g_last_cal > 1800) ExportCalendar();
    Screenshot();
    DrawPanel();

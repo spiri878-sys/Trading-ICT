@@ -31,6 +31,7 @@ if errorlevel 1 goto :fail
 if not exist CHIAVI.txt if exist CHIAVI_esempio.txt copy CHIAVI_esempio.txt CHIAVI.txt >nul && echo Creato CHIAVI.txt: incolla le chiavi AI (vedi LEGGIMI) && start notepad CHIAVI.txt
 :loop
 "%VENV%\Scripts\python.exe" ai_trading_station\scripts\predict_ai.py %*
+if errorlevel 3 if not errorlevel 4 exit /b 0
 echo.
 echo Il trader AI si e' fermato. Riparto da solo tra 30 secondi (chiudi la finestra per fermarlo davvero).
 timeout /t 30
