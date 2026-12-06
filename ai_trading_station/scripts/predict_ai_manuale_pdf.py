@@ -47,12 +47,15 @@ SEZIONI = [
         "L'AI e' il cervello: legge tutto il fascicolo come un trader e decide BUY/SELL/ATTENDI col perche', gestisce "
         "il trade, prevede i dati, scrive le lezioni e il manuale.",
         "Ordine: Groq (decide, veloce) > Mistral > Cerebras > SambaNova > NVIDIA > Gemini > GitHub > OpenRouter > "
-        "Ollama sul PC. L'avvocato del diavolo e' sempre un'AI diversa da quella che ha deciso.",
+        "Pollinations (SENZA chiave, gia' inclusa: ultima riserva, piu' lenta) > Ollama sul PC. L'avvocato del diavolo e' sempre un'AI diversa da quella che ha deciso.",
         "Se un'AI e' lenta, intasata o ha finito le richieste del giorno, il bot passa alla successiva in pochi "
         "secondi e la rimette in pausa per qualche minuto. Se nessuna risponde non apre niente e riprova dopo.",
         "Chiavi gia' dentro: Groq e Gemini (funzionano), Mistral (attiva il piano gratuito Experiment). Scorte "
         "consigliate, tutte gratis: SambaNova, NVIDIA, OpenRouter, Cerebras (scegli 'Limited Credits'), GitHub Models. "
-        "Come crearle: guida LEGGIMI_PREDICT_AI.md. Si aggiungono nel file CHIAVI.txt.",
+        "Sono facoltative: anche senza nessuna chiave il bot funziona con Pollinations. Come crearle: guida "
+        "LEGGIMI_PREDICT_AI.md. Si aggiungono nel file CHIAVI.txt.",
+        "Secondo parere: se l'avvocato del diavolo e' contrario la fiducia scende di 2; il bot entra con fiducia "
+        "finale 6 o piu'. Se l'AI sbaglia il lato dello stop, il bot le chiede subito di correggere.",
     ]),
     ("4. Cosa fa durante la giornata", [
         "Si sveglia: a ogni chiusura M15, alla rottura del massimo/minimo di ieri, su uno scatto M1, 15-25 minuti "

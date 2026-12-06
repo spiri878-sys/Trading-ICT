@@ -131,11 +131,28 @@ def _num(x):
 # ------------------------------------------------------------------ validation
 
 
+def _find_decision(j: dict) -> str:
+    """The head's decision even when a model names the field differently or nests it (e.g. {"capo": {...}})."""
+    alias = {"BUY": "BUY", "COMPRA": "BUY", "ACQUISTA": "BUY", "LONG": "BUY", "SELL": "SELL", "VENDI": "SELL",
+             "SHORT": "SELL", "ATTENDI": "ATTENDI", "ASPETTA": "ATTENDI", "WAIT": "ATTENDI", "HOLD": "ATTENDI",
+             "NESSUNA": "ATTENDI", "NONE": "ATTENDI"}
+    for k in ("decisione", "decisione_finale", "decision", "azione", "decisione_capo"):
+        v = j.get(k)
+        if isinstance(v, str) and v.strip():
+            return alias.get(v.upper().strip().split()[0].strip(".,:;!"), v.upper().strip())
+    for k, v in j.items():
+        if isinstance(v, dict) and k != "analisti":
+            got = _find_decision(v)
+            if got:
+                return got
+    return ""
+
+
 def check_entry(j: dict, price: float, atr_m15: float | None = None) -> tuple[dict | None, str]:
     """Normalised entry decision or (None, reason). Only factual / rule checks."""
     if not isinstance(j, dict):
         return None, "risposta non valida"
-    dec = str(j.get("decisione", "")).upper().strip()
+    dec = _find_decision(j)
     if dec not in ("BUY", "SELL", "ATTENDI"):
         return None, f"decisione sconosciuta: {dec}"
     fatti = j.get("fatti") or {}

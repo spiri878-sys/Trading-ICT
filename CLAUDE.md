@@ -26,7 +26,9 @@ pannello (scripts/predict_ai_robot.py); la foto ROBOT.png dell'utente (immagine 
 Aggiunti: RADAR, zone sul grafico, 4 analisti + avvocato del diavolo, liquidita'/sweep/fase/pressione, memoria di mercato e
 statistiche per condizione (python/xai/predict/memoria.py), manuale versionato con ritorno alla versione stabile, avvio
 automatico dall'EA (DLL ShellExecute), AI: groq/gemini/cerebras/mistral/openrouter (Gemini gratuito spesso intasato:
-consigliate chiavi Cerebras e Mistral). Le chiavi dell'utente sono SOLO nello zip personale (gitignored), mai nel repo.
+consigliate chiavi Cerebras e Mistral; scorte SambaNova/NVIDIA/GitHub/OpenRouter; Pollinations SENZA chiave come ultima
+riserva, 1 risposta/45 s, prompt <=16k caratteri contati come JSON). Secondo parere contrario = fiducia -2 (entra da 6);
+stop dal lato sbagliato = 1 richiesta di correzione. Provato con AI vere in orario di mercato: apre a mercato. Le chiavi dell'utente sono SOLO nello zip personale (gitignored), mai nel repo.
 Branch di lavoro: `claude/gifted-cannon-3ud35m` (commit e push lì, niente PR se non chiesta). Piano completo:
 `football/PIANO_MACCHINA.md` (punti 0-14): seguilo, piccoli passi, aggiornamento in chat dopo ogni passo.
 

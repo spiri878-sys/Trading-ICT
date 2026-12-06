@@ -225,6 +225,16 @@ class Engine:
             self.say("Nessuna AI disponibile: non apro niente")
             return
         d, msg = T.check_entry(r1["json"], price, a15)
+        if d is None and not msg.startswith("allucinazione"):   # fixable mistake (stop side, field names): one retry
+            fix = (f"\n\nLA TUA RISPOSTA PRECEDENTE E' STATA SCARTATA: {msg}. Prezzo attuale {price:.2f}: per BUY lo "
+                   f"stop va SOTTO il prezzo e l'obiettivo SOPRA, per SELL il contrario. Rispondi di nuovo con il JSON "
+                   f"completo e il campo \"decisione\" = BUY, SELL o ATTENDI.")
+            r1b = self.chain.ask(T.SYSTEM, f"Risveglio: {why}.\n{T.ENTRY_SCHEMA}{fix}\n\nFASCICOLO:\n{text}", None,
+                                 prefer_vision=False)
+            if r1b.get("ok"):
+                d2, msg2 = T.check_entry(r1b["json"], price, a15)
+                if d2 is not None:
+                    r1, d, msg = r1b, d2, msg2
         row = {"ora": str(now), "versione": VERSION, "risveglio": why, "ai": f"{r1['ai']}/{r1['model']}",
                "prezzo": round(price, 2)}
         if d is None:
@@ -251,10 +261,8 @@ class Engine:
         second = r2.get("json") if r2.get("ok") else None
         agree = bool(second) and str(second.get("decisione", "")).upper() == d["decisione"]
         fid = d["fiducia"]
-        if second and not agree:
-            fid = min(fid, 5)
-        if second:
-            fid = min(fid, max(1, int(T._num(second.get("fiducia")) or fid) + 1)) if agree else fid
+        if second and not agree:            # devil's advocate against: -2 (a strong idea, 8+, still goes through)
+            fid = max(1, fid - 2)
         d["fiducia_finale"] = fid
         d["obiezioni"] = (second or {}).get("obiezioni", [])[:4] if second else ["secondo parere non disponibile"]
         self.S["ultima_decisione"] = {**d, "ora": str(now), "ai": row["ai"],

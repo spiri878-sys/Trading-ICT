@@ -16,7 +16,12 @@ Sono gratis, senza carta di credito. **Non mandarle a nessuno (nemmeno in chat)*
 2. Premi **Get API key** > **Create API key** (se chiede un progetto, "Create API key in new project").
 3. Copia la chiave (inizia con `AIza`).
 
-**Scorte in più (gratis, consigliate almeno 2: se Gemini o Groq si bloccano il bot passa a queste)**
+**AI di riserva SENZA chiave (già inclusa, non devi fare niente)**: se tutte le AI con chiave sono bloccate, il bot usa
+da solo **Pollinations**, gratis e senza registrazione. È più lenta (circa una risposta ogni 45 secondi) e riceve un
+fascicolo accorciato, ma il bot non resta mai senza cervello. Le chiavi qui sotto sono FACOLTATIVE: se non riesci a
+crearle, va bene lo stesso.
+
+**Scorte in più (facoltative, gratis: se Gemini o Groq si bloccano il bot passa a queste)**
 - **SambaNova**: cloud.sambanova.ai > accedi (Google va bene) > **API Keys** > **Create API Key** > copia.
 - **NVIDIA**: build.nvidia.com > **Login** (crea l'account con la tua email) > in alto **Get API Key** (o apri un modello e
   premi "Get API Key") > **Generate Key** > copia la chiave che inizia con `nvapi-`.

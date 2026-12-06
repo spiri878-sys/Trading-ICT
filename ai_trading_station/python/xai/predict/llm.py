@@ -1,7 +1,8 @@
 """Free AI chain for XAUUSD PREDICT AI: several free providers in line, never a single point of failure.
 
 All providers speak the OpenAI-compatible chat API, so one client serves them all:
-  groq, gemini (also reads chart images), openrouter (":free" models), cerebras, local ollama (optional).
+  groq, mistral, cerebras, sambanova, nvidia, gemini (also reads chart images), github, openrouter, pollinations
+  (NO key: last resort, ~1 reply / 45 s, prompt shortened to its size limit), local ollama (optional).
 Keys come from environment variables or from a local file the user keeps on the PC (never in the repository, never
 logged). Each provider/model has a daily counter; on 429 it cools down, on 401/403 it is disabled, on 404 the model
 is dropped; the next one is used. Models are DISCOVERED from each provider's /models list by preference, so a
@@ -33,6 +34,8 @@ class Provider:
     extra: dict = field(default_factory=dict)   # extra request fields (e.g. shorter "thinking"), dropped if refused
     max_out: int = 4096                         # Groq counts prompt + max_tokens against its per-minute limit
     fixed: list = field(default_factory=list)   # models to use when the service does not list them
+    keyless: bool = False                       # works without any key (anonymous, smaller limits)
+    max_chars: int = 0                          # prompt size limit of the service (0 = none): dossier is shortened
 
 
 DEFAULTS = [
@@ -60,6 +63,9 @@ DEFAULTS = [
              [r"nemotron-3-ultra.*:free$", r"deepseek.*:free$", r"qwen3.*:free$", r"llama-3\.3-70b.*:free$",
               r"gpt-oss-120b.*:free$", r"nemotron-3\.5-super.*:free$", r"gemma-4-31b.*:free$", r"glm.*:free$",
               r"kimi.*:free$"], 45),
+    # no key at all: last resort when every other AI is blocked (anonymous: max ~16,000 characters, slower)
+    Provider("pollinations", "https://text.pollinations.ai/openai", None, [r"^openai-fast$", r"^openai$"], 300,
+             keyless=True, max_chars=15500, fixed=["openai-fast", "openai"]),
     Provider("ollama", "http://127.0.0.1:11434/v1", None, [r".*"], 100000),
 ]
 EXCLUDE = re.compile(r"(embed|whisper|tts|guard|vision-only|audio|image-gen|imagen|veo|aqa|moderation|distil)", re.I)
@@ -109,6 +115,42 @@ def extract_json(text: str) -> dict | None:
     return None
 
 
+DROP_ORDER = ["statistiche_orario", "casi_simili", "notizie", "sessioni_oggi", "racconto", "lezioni",
+              "statistiche_eventi", "mie_statistiche_per_condizione", "memoria_di_mercato", "altri_mercati", "piano",
+              "manuale", "cot", "calendario"]
+
+
+def _size(*parts: str) -> int:
+    """Characters as the service counts them: escaped JSON text (a quote counts double)."""
+    return sum(len(json.dumps(x, ensure_ascii=False)) - 2 for x in parts)
+
+
+def shrink(system: str, user: str, limit: int) -> tuple[str, str]:
+    """Fit system + user under `limit` characters for services with a small prompt limit: drop the least
+    important dossier blocks first (the dossier is the JSON after "FASCICOLO:"), then cut the end."""
+    if _size(system, user) <= limit:
+        return system, user
+    head, sep, tail = user.partition("FASCICOLO:\n")
+    if sep:
+        try:
+            d = json.loads(tail)
+            for k in DROP_ORDER + [k for k in list(d) if k not in ("ora_utc", "sessione", "conto", "timeframe")]:
+                if _size(system, head + sep + tail) <= limit:
+                    break
+                if k in d:
+                    d.pop(k)
+                    tail = json.dumps(d, ensure_ascii=False, separators=(",", ":"), default=str)
+        except (json.JSONDecodeError, TypeError):
+            pass
+        user = head + sep + tail
+    while _size(system, user) > limit and user:
+        over = _size(system, user) - limit + 40
+        user = user[:max(0, len(user) - max(over // 2, 50))]
+    if user != head + sep + tail and not user.endswith("]"):
+        user += "\n[...accorciato]"
+    return system, user
+
+
 class Chain:
     def __init__(self, keys: dict, state_dir: Path, providers: list | None = None, http=None, timeout_s: float = 60.0,
                  use_ollama: bool = False):
@@ -118,7 +160,7 @@ class Chain:
             p.key = keys.get(p.env) if p.env else None
         if not use_ollama:
             self.providers = [p for p in self.providers if p.name != "ollama"]
-        self.providers = [p for p in self.providers if p.key or p.name == "ollama"]
+        self.providers = [p for p in self.providers if p.key or p.keyless or p.name == "ollama"]
         self.state_file = Path(state_dir) / "ai_contatori.json"
         self.http = http or self._http
         self.timeout = timeout_s
@@ -127,6 +169,8 @@ class Chain:
         self.counts = self._load_counts()
         self.last_used = ""
         self.log = []
+        self.sleep = time.sleep
+        self.last_call = {}                  # keyless provider -> time of its last request (anonymous spacing)
 
     # -------------------------------------------------------------- state
     @staticmethod
@@ -205,15 +249,38 @@ class Chain:
     def budget_left(self) -> float:
         tot = used = 0
         for p in self.providers:
-            if p.disabled or not p.models or p.name == "ollama":
+            if p.disabled or not p.models or p.name == "ollama" or p.keyless:
                 continue
             for m in p.models:
                 tot += p.daily
                 used += self.counts.get(f"{p.name}|{m}", 0)
-        return 1.0 if tot == 0 and any(p.name == "ollama" for p in self.providers) else (
+        return 1.0 if tot == 0 and any(p.name == "ollama" or p.keyless for p in self.providers) else (
             max(0.0, 1 - used / tot) if tot else 0.0)
 
     # -------------------------------------------------------------- ask
+    def _post(self, p: Provider, deadline: float, body: dict):
+        """One request. Services without a key allow ~1 reply every 45 s per PC and say "retry after N s" when
+        busy: here the bot waits that time (if the question's deadline allows) instead of dropping the AI."""
+        if not p.keyless:
+            return self.http("POST", f"{p.base}/chat/completions", p.key, body)
+        st, js, hd = 0, {}, {}
+        for _ in range(3):
+            gap = self.last_call.get(p.name, 0) + 46 - time.time()
+            if gap > 0:
+                if time.time() + gap > deadline - 20:
+                    return 429, {"error": "attesa troppo lunga"}, {"retry-after": str(int(gap) + 1)}
+                self.sleep(gap)
+            st, js, hd = self.http("POST", f"{p.base}/chat/completions", p.key, body)
+            self.last_call[p.name] = time.time()
+            if st not in (402, 429, 503):
+                return st, js, hd
+            ra = str(hd.get("retry-after") or hd.get("Retry-After") or "")
+            wait = float(ra) if ra.replace(".", "").isdigit() else 30.0
+            if wait > 60 or time.time() + wait > deadline - 20:
+                return 429, js, {"retry-after": str(int(wait) + 1)}
+            self.last_call[p.name] = time.time() + wait - 46       # next try exactly when the service said
+        return 429, js, {"retry-after": "60"}
+
     def ask(self, system: str, user: str, image_png: bytes | None = None, avoid: str = "", max_tokens: int = 1800,
             want_json: bool = True, temperature: float = 0.3, prefer_vision: bool = True) -> dict:
         """Returns {"ok", "json"/"text", "ai", "model"}. Tries providers in order (avoid = provider to skip first,
@@ -241,18 +308,19 @@ class Chain:
                 k = (p.name, m)
                 if self.cool.get(k, 0) > now or self.counts.get(f"{p.name}|{m}", 0) >= p.daily:
                     continue
-                content = user
+                sys_p, user_p = shrink(system, user, p.max_chars) if p.max_chars else (system, user)
+                content = user_p
                 if image_png is not None and p.vision:
-                    content = [{"type": "text", "text": user}, {"type": "image_url", "image_url": {
+                    content = [{"type": "text", "text": user_p}, {"type": "image_url", "image_url": {
                         "url": "data:image/png;base64," + base64.b64encode(image_png).decode()}}]
-                body = {"model": m, "messages": [{"role": "system", "content": system},
+                body = {"model": m, "messages": [{"role": "system", "content": sys_p},
                                                  {"role": "user", "content": content}],
                         "temperature": temperature, "max_tokens": min(max_tokens, p.max_out)}
                 use_extra = p.extra and k not in self.no_extra
-                st, js, hd = self.http("POST", f"{p.base}/chat/completions", p.key, {**body, **p.extra} if use_extra else body)
+                st, js, hd = self._post(p, deadline, {**body, **p.extra} if use_extra else body)
                 if st == 400 and use_extra:                         # model refuses the extra field: retry plain, remember
                     self.no_extra.add(k)
-                    st, js, hd = self.http("POST", f"{p.base}/chat/completions", p.key, body)
+                    st, js, hd = self._post(p, deadline, body)
                 if st == 200:
                     self._bump(p.name, m)
                     try:
@@ -272,7 +340,7 @@ class Chain:
                 if st in (401, 403):
                     p.disabled = f"chiave rifiutata ({st})"
                     break
-                if st == 402:                                      # key ok but no (free) plan active on the account
+                if st == 402 and not p.keyless:                    # key ok but no (free) plan active on the account
                     p.disabled = "piano non attivo sul sito (attiva il piano gratuito)"
                     break
                 if st == 404:

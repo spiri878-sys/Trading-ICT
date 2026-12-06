@@ -178,9 +178,20 @@ def test_trading_mode_sends_market_order_with_stop(tmp_path):
 def test_devils_advocate_disagreement_blocks_and_records_idea(tmp_path):
     eng, mt5 = setup_engine(tmp_path, mode="TRADING")
     p = mt5.price
-    eng.chain = FakeChain([buy(p, conf=8), {"decisione": "SELL", "fiducia": 7, "obiezioni": ["CPI tra 10 minuti"]}])
+    eng.chain = FakeChain([buy(p, conf=7), {"decisione": "SELL", "fiducia": 7, "obiezioni": ["CPI tra 10 minuti"]}])
     eng.step()
     assert mt5.sent == [] and eng.mem.ideas()[-1]["perche_scartata"].startswith("fiducia")
+
+
+def test_strong_idea_goes_through_devils_advocate_and_odd_field_names(tmp_path):
+    eng, mt5 = setup_engine(tmp_path, mode="TRADING")
+    p = mt5.price
+    j = buy(p, conf=8)
+    j["capo"] = {"decisione_finale": "Compra"}
+    del j["decisione"]
+    eng.chain = FakeChain([j, {"decisione": "SELL", "fiducia": 7, "obiezioni": ["dubbio"]}])
+    eng.step()
+    assert len(mt5.sent) == 1 and eng.S["ultima_decisione"]["fiducia_finale"] == 6
 
 
 def test_hallucinated_price_rejected(tmp_path):
@@ -322,3 +333,41 @@ def test_llm_extra_refused_slow_and_minute_limits(tmp_path):
     c2.ask("s", "u")
     import time as _t
     assert c2.cool[("gemini", "gemini-9-flash")] - _t.time() < 120  # per-minute limit: short pause, not 3 hours
+
+
+def test_llm_works_without_any_key_and_waits_when_busy(tmp_path):
+    """No keys at all: the keyless AI answers; "busy, retry after 10 s" / "1 reply every 45 s" make it wait,
+    never switch it off; a long dossier is shortened under the service's size limit."""
+    from xai.predict import llm
+    sent, waits = [], []
+
+    def http(method, url, key, body=None):
+        assert key is None
+        if method == "GET":
+            return 404, {}, {}
+        sent.append(body)
+        if len(sent) == 1:
+            return 503, {"error": "at its limit, retry after 10s"}, {"Retry-After": "10"}
+        if len(sent) == 2:
+            return 402, {"error": "Free limit reached: 1 reply every 45 seconds"}, {"Retry-After": "42"}
+        return 200, {"choices": [{"message": {"content": '{"decisione": "ATTENDI"}'}}]}, {}
+    c = llm.Chain({}, tmp_path, http=http)
+    c.sleep = waits.append
+    assert [p.name for p in c.providers] == ["pollinations"]
+    dossier = json.dumps({"ora_utc": "x", "timeframe": {"H1": "y" * 2000}, "notizie": ["z" * 30000]})
+    r = c.ask("sistema", "Decidi.\n\nFASCICOLO:\n" + dossier)
+    assert r["ok"] and r["ai"] == "pollinations" and r["json"] == {"decisione": "ATTENDI"}
+    assert not c.providers[0].disabled and waits and max(waits) <= 46
+    assert all(llm._size(b["messages"][0]["content"], b["messages"][1]["content"]) <= 16000 for b in sent)
+    assert '"timeframe"' in sent[-1]["messages"][1]["content"]   # the important part is kept
+    assert c.budget_left() == 1.0
+
+
+def test_wrong_stop_side_is_corrected_with_one_retry(tmp_path):
+    eng, mt5 = setup_engine(tmp_path, mode="TRADING")
+    p = mt5.price
+    wrong = buy(p)
+    wrong["stop"] = round(p + 8, 2)                       # BUY with the stop above the price
+    eng.chain = FakeChain([wrong, buy(p), {"decisione": "BUY", "fiducia": 8}])
+    eng.step()
+    assert len(mt5.sent) == 1 and len(eng.chain.calls) >= 3 and mt5.sent[0]["sl"] < p
