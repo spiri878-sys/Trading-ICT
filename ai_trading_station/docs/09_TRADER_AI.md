@@ -152,3 +152,10 @@ Limite onesto: un'AI non si può provare sul passato, perché ha visto i prezzi 
   - **occhi**: immagine del grafico a un modello che legge le immagini (Gemini);
   - **fiducia tarata**: il pagellino gli mostra quanto vince davvero a ogni livello di fiducia dichiarato;
   - **regime**: trend, range o volatile, con lezioni separate per ciascuno.
+- **Approvati dall'utente:** squadra di specialisti, occhi, fiducia tarata, regime. Telegram: NO.
+
+## 12. Contro la paralisi (deve entrare, non una volta l'anno)
+
+- **L'avvocato del diavolo dà un parere, non un veto.** Decide il capo. Bloccano da soli solo i limiti di ferro e la finestra notizie (15 minuti prima / 5 minuti dopo).
+- **Occasioni perse.** Anche ogni ATTENDI e ogni segnale scartato viene seguito per finta. Il pagellino mostra quanto avrebbero reso, e il bot impara sia quando è troppo prudente sia quando è troppo aggressivo.
+- **Frequenza guida:** circa 1-3 entrate al giorno. Il pagellino la misura. Se per 3 giorni di mercato non entra mai e le occasioni perse sono positive, il riassunto delle lezioni glielo dice.
