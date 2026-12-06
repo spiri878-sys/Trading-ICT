@@ -1,4 +1,4 @@
-# 09 – TRADER AI H24 sull'oro (progetto, 06/12/2026)
+# 09 – XAUUSD PREDICT AI: trader AI H24 sull'oro (progetto, 06/12/2026)
 
 Richiesta dell'utente: un trader AI che studia il grafico giorno e notte e decide tutto da solo.
 - Decide quando entrare, sempre **a mercato**: niente ordini pendenti, niente limiti.
@@ -142,3 +142,13 @@ Limite onesto: un'AI non si può provare sul passato, perché ha visto i prezzi 
 - **Avvio automatico** di MT5 e del servizio all'accensione e dopo un riavvio.
 - **Controllo di vita.** Se il servizio o il collegamento cadono: nessuna nuova entrata, avviso.
 - Istruzioni per togliere sospensione e ibernazione e per spostare i riavvii di Windows Update fuori dagli orari di mercato.
+
+## 11. Nome e intelligenza in più (06/12/2026)
+
+- **Nome:** XAUUSD PREDICT AI.
+- **Scartati dall'utente:** giorni da non toccare e controllo del broker. Il filtro notizie già esistente resta.
+- **Proposti per renderlo più intelligente** (da confermare):
+  - **squadra di specialisti**: tecnico, macro e notizie, rischio, poi un capo che decide;
+  - **occhi**: immagine del grafico a un modello che legge le immagini (Gemini);
+  - **fiducia tarata**: il pagellino gli mostra quanto vince davvero a ogni livello di fiducia dichiarato;
+  - **regime**: trend, range o volatile, con lezioni separate per ciascuno.
