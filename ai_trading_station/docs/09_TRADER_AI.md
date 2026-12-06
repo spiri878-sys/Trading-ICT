@@ -40,6 +40,22 @@ Si risveglia:
 - **Le sue lezioni**: il riassunto aggiornato dei propri errori e successi (sezione 5).
 - **Stato del conto**: posizione aperta, R corrente, perdita del giorno, spread, swap.
 
+## 2b. Eventi grossi (NFP, CPI, FOMC...): previsione prima dell'evento
+
+Prima di ogni evento rosso, sia la mattina sia 1-2 ore prima, l'AI scrive uno **scenario**:
+- quale numero si aspetta rispetto al previsto, e perché;
+- gli indizi della settimana: ADP, richieste di sussidio, ISM occupazione, sondaggi, dichiarazioni Fed;
+- come si è mosso l'oro le volte simili;
+- le reazioni probabili con le loro probabilità.
+
+Gli scenari vengono registrati e valutati: il pagellino misura se le sue previsioni sugli eventi ci prendono.
+
+**Entrare prima dell'evento:**
+- È permesso **fino a 15 minuti prima**. La protezione già esistente vieta le entrate da 15 minuti prima a 5 minuti dopo, e resta: non si toglie senza la decisione esplicita dell'utente.
+- Una posizione aperta prima dell'evento può restare aperta durante l'uscita del dato solo se lo stop è già a pareggio o oltre. Altrimenti, prima dell'evento, l'AI deve scegliere tra chiudere e ridurre.
+- Rischio da sapere: all'uscita del dato lo spread si allarga e lo stop può essere eseguito a un prezzo peggiore.
+- Prova storica dedicata, sui dati H1 2008-2026: deriva del prezzo prima degli NFP e reazione dopo.
+
 ## 3. Cosa risponde (JSON verificato)
 
 - **Senza posizione:**
