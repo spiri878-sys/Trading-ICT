@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .. import sessions, ta
+from .. import mtf, sessions, ta
 from . import fascicolo as F
 from . import trader as T
 from .broker import Broker
@@ -544,9 +544,91 @@ class Engine:
         self.evaluate_offline(now)
         self.S["virtuale"] = self.virtual.pos
         self.mem.save_state()
-        self.write_status({"mercato": "APERTO" if market_open else "CHIUSO"}, cal, tick)
+        extra = {"mercato": "APERTO" if market_open else "CHIUSO"}
+        try:
+            extra.update(self.radar(now, cal, tick))
+        except Exception as e:  # noqa: BLE001
+            self.errors.append(f"radar: {type(e).__name__}")
+        self.write_status(extra, cal, tick)
 
     # ------------------------------------------------------------------ panel
+    def radar(self, now, cal, tick) -> dict:
+        """Short lines for the RADAR box of the panel (refreshed every 2 minutes; each part may fail alone)."""
+        if self.S.get("_radar") and self.clock() - self.S.get("_radar_t", 0) < 120:
+            return self.S["_radar"]
+        r = {}
+        arrow = {1: "SU", -1: "GIU", 0: "="}
+        try:
+            r["radar_tf"] = " ".join(f"{tf}:{arrow[mtf.read_tf(tf, self.frames[tf]).direction] if tf in self.frames else '?'}"
+                                     for tf in F.TF_ORDER)
+        except Exception as e:  # noqa: BLE001
+            r["radar_tf"] = f"non disponibile ({type(e).__name__})"
+        try:
+            im = F.intermarket_check(self.broker.market_frames("M15", 120), now, 0)
+            parts = []
+            for k, v in (im.get("mercati") or im).items():
+                if not isinstance(v, dict) or "H1" not in v:
+                    continue
+                ch, sig = v["H1"].get("var_pct"), v["H1"].get("per_oro", 0)
+                if ch is None:
+                    continue
+                parts.append(f"{k} {ch:+.2f}%{' pro-oro' if sig > 0 else ' contro-oro' if sig < 0 else ''}")
+            r["radar_mercati"] = "ultime 4 ore: " + (" | ".join(parts[:9]) if parts else "nessun altro mercato trovato dal broker")
+        except Exception as e:  # noqa: BLE001
+            r["radar_mercati"] = f"non disponibile ({type(e).__name__})"
+        try:
+            nxt = [e for e in (cal or []) if e.t > now and e.impact in ("ROSSO", "ARANCIO")][:5]
+            off = int(self.broker.offset or 0)
+            r["linee_eventi"] = ";".join(f"{int(e.t.timestamp()) + off},{e.currency} {e.title[:24]}"
+                                         for e in nxt if e.impact == "ROSSO")
+            r["radar_calendario"] = " | ".join(f"{e.t:%a %H:%M}UTC {e.currency} {e.title[:28]} ({e.impact})" for e in nxt) or "nessun evento importante"
+        except Exception:  # noqa: BLE001
+            r["radar_calendario"] = "-"
+        try:
+            news = (self.news.get() if self.news else []) or []
+            r["radar_notizie"] = " | ".join(x["headline"][:90] for x in news[:3]) or "nessuna notizia letta"
+        except Exception:  # noqa: BLE001
+            r["radar_notizie"] = "-"
+        try:
+            day = self.S.get("piani", {}).get(now.strftime("%Y-%m-%d"), {})
+            if day:
+                sess, pl = list(day.items())[-1]
+                r["radar_piano"] = f"{sess}: " + "; ".join(str(x) for x in (pl.get("scenari") or [])[:2]) + \
+                                   (f" | evitare: {pl.get('da_evitare')}" if pl.get("da_evitare") else "")
+            else:
+                r["radar_piano"] = "si prepara all'apertura di Londra e di New York"
+        except Exception:  # noqa: BLE001
+            r["radar_piano"] = "-"
+        try:
+            open_ev = [(k, v) for k, v in self.mem.events().items() if v.get("giusta") is None]
+            if open_ev:
+                k, v = sorted(open_ev, key=lambda kv: kv[1].get("ora_evento", ""))[-1]
+                r["radar_scenario"] = (f"{v.get('evento', k)}: oro {v.get('direzione_oro_attesa')} "
+                                       f"{v.get('probabilita_pct', '?')}% -> entra {v.get('scelta')}. {v.get('spiegazione', '')}")
+            else:
+                r["radar_scenario"] = "nessun dato rosso nelle prossime 2 ore"
+        except Exception:  # noqa: BLE001
+            r["radar_scenario"] = "-"
+        try:
+            a = self.broker.account()
+            r["radar_conto"] = (f"{a['broker']} {a['tipo_conto']} | saldo {a['saldo']:.2f} {a['valuta']} | equity "
+                                f"{a['equity']:.2f} | leva 1:{a['leva']}")
+            if self.mode() != "TRADING":
+                vt = [t for t in self.virtual.closed if str(t.get("chiusa", ""))[:10] == now.strftime("%Y-%m-%d")]
+                r["radar_conto"] += f" | virtuale oggi {sum(float(t.get('profitto', 0) or 0) for t in vt):+.2f}"
+        except Exception:  # noqa: BLE001
+            r["radar_conto"] = "-"
+        try:
+            cot = (self.positioning.get() if self.positioning else {}).get("cot_oro", {})
+            r["radar_cot"] = (f"speculatori netti {cot['ultimo']['netto_speculatori']:,} ({cot['variazione_settimana']:+,} in "
+                              f"settimana), livello {cot['posizione_nelle_ultime_12_settimane_pct']}% delle ultime 12 settimane"
+                              if cot.get("disponibile") else "non disponibile ora")
+        except Exception:  # noqa: BLE001
+            r["radar_cot"] = "-"
+        r = {k: T.ascii_text(v, 300).replace("|", " / ") if k == "linee_eventi" else T.ascii_text(v, 300) for k, v in r.items()}
+        self.S["_radar"], self.S["_radar_t"] = r, self.clock()
+        return r
+
     def write_status(self, extra: dict, cal=None, tick=None):
         d = self.S.get("ultima_decisione") or {}
         pos = self.target().position() if self.broker else None

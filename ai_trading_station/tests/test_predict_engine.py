@@ -276,3 +276,15 @@ def test_keys_file_never_needs_repo(tmp_path):
     f = tmp_path / "CHIAVI.txt"
     f.write_text("# commento\nGROQ_API_KEY=abc\nGEMINI_API_KEY=\n")
     assert llm.load_keys(f) == {"GROQ_API_KEY": "abc"}
+
+
+def test_panel_radar_lines(tmp_path):
+    eng, mt5 = setup_engine(tmp_path)
+    eng.chain = FakeChain([{"decisione": "ATTENDI", "fiducia": 3, "motivo": "niente"}] * 5)
+    eng.step()
+    st = E.read_kv(tmp_path / "stato.txt")
+    for k in ("radar_tf", "radar_mercati", "radar_calendario", "radar_notizie", "radar_piano", "radar_scenario",
+              "radar_conto", "radar_cot"):
+        assert k in st and st[k], k
+    assert st["radar_tf"].count(":") == 7 and "?" not in st["radar_tf"]
+    assert "linee_eventi" in st

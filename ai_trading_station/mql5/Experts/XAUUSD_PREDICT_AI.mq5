@@ -133,11 +133,12 @@ void Button(const string name, const int x, const int y, const int w, const stri
    ObjectSetInteger(0, name, OBJPROP_STATE, false);
 }
 
-int Wrapped(const string base, const int x, int y, const string text, const color clr, const int maxch)
+int Wrapped(const string base, const int x, int y, const string text, const color clr, const int maxch,
+            const int size = 9, const int maxlines = 6)
 {
    string t = text;
    int k = 0;
-   while(StringLen(t) > 0 && k < 6)
+   while(StringLen(t) > 0 && k < maxlines)
    {
       string part = t;
       if(StringLen(t) > maxch)
@@ -148,11 +149,11 @@ int Wrapped(const string base, const int x, int y, const string text, const colo
          t = StringSubstr(t, cut + 1);
       }
       else t = "";
-      Label(base + IntegerToString(k), x, y, part, clr, 9);
-      y += 16;
+      Label(base + IntegerToString(k), x, y, part, clr, size);
+      y += size + 7;
       k++;
    }
-   for(int j = k; j < 6; j++) ObjectDelete(0, base + IntegerToString(j));
+   for(int j = k; j < 10; j++) ObjectDelete(0, base + IntegerToString(j));
    return y;
 }
 
@@ -212,6 +213,66 @@ void Robot(const int x, const int y)
    if(!ObjectSetString(0, n, OBJPROP_BMPFILE, 0, f)) ObjectDelete(0, n);   // immagini mancanti: niente robot
 }
 
+// RADAR: 7 timeframe, altri mercati, calendario di tutte le valute, notizie, previsione sul dato, piano, conto, COT
+void DrawRadar(string &k[], string &v[], const int x0, const int y0)
+{
+   int W = 330, mx = 52;
+   color bg = C'8,20,48', neon = C'30,136,255', txt = C'220,232,255', dim = C'140,160,200';
+   Rect(PAI_PFX + "rbg", x0, y0, W, 400, bg, neon);
+   Label(PAI_PFX + "rt", x0 + 10, y0 + 6, "RADAR DELL'ORO", neon, 11, "Segoe UI Black");
+   int y = y0 + 30;
+   // 7 timeframe: caselle colorate (verde su, rosso giu, grigio neutro)
+   string tfs[];
+   int n = StringSplit(Get(k, v, "radar_tf"), ' ', tfs);
+   for(int i = 0; i < 7; i++)
+   {
+      string cell = (i < n) ? tfs[i] : "";
+      int c = StringFind(cell, ":");
+      string tf = c > 0 ? StringSubstr(cell, 0, c) : "-";
+      string d = c > 0 ? StringSubstr(cell, c + 1) : "";
+      color cc = d == "SU" ? C'20,140,70' : d == "GIU" ? C'170,40,40' : C'60,70,95';
+      Rect(PAI_PFX + "rtf" + IntegerToString(i), x0 + 10 + i * 44, y, 40, 34, cc, cc);
+      Label(PAI_PFX + "rtfa" + IntegerToString(i), x0 + 16 + i * 44, y + 2, tf, clrWhite, 8);
+      Label(PAI_PFX + "rtfb" + IntegerToString(i), x0 + 16 + i * 44, y + 17, d == "" ? "?" : d, clrWhite, 8, "Segoe UI Black");
+   }
+   y += 42;
+   Label(PAI_PFX + "rh1", x0 + 10, y, "PREVISIONE SUL PROSSIMO DATO", clrGold, 8); y += 15;
+   y = Wrapped(PAI_PFX + "rsc", x0 + 10, y, Get(k, v, "radar_scenario"), txt, mx, 8, 4) + 3;
+   Label(PAI_PFX + "rh2", x0 + 10, y, "CALENDARIO (tutte le valute)", neon, 8); y += 15;
+   y = Wrapped(PAI_PFX + "rca", x0 + 10, y, Get(k, v, "radar_calendario"), txt, mx, 8, 5) + 3;
+   Label(PAI_PFX + "rh3", x0 + 10, y, "NOTIZIE", neon, 8); y += 15;
+   y = Wrapped(PAI_PFX + "rnw", x0 + 10, y, Get(k, v, "radar_notizie"), dim, mx, 8, 5) + 3;
+   Label(PAI_PFX + "rh4", x0 + 10, y, "ALTRI MERCATI", neon, 8); y += 15;
+   y = Wrapped(PAI_PFX + "rmk", x0 + 10, y, Get(k, v, "radar_mercati"), txt, mx, 8, 4) + 3;
+   Label(PAI_PFX + "rh5", x0 + 10, y, "PIANO DELLA SESSIONE", neon, 8); y += 15;
+   y = Wrapped(PAI_PFX + "rpl", x0 + 10, y, Get(k, v, "radar_piano"), dim, mx, 8, 4) + 3;
+   Label(PAI_PFX + "rh6", x0 + 10, y, "GRANDI SPECULATORI (COT)", neon, 8); y += 15;
+   y = Wrapped(PAI_PFX + "rct", x0 + 10, y, Get(k, v, "radar_cot"), dim, mx, 8, 2) + 3;
+   Label(PAI_PFX + "rh7", x0 + 10, y, "CONTO", neon, 8); y += 15;
+   y = Wrapped(PAI_PFX + "rco", x0 + 10, y, Get(k, v, "radar_conto"), txt, mx, 8, 2) + 4;
+   ObjectSetInteger(0, PAI_PFX + "rbg", OBJPROP_YSIZE, y - y0);
+
+   // dati rossi in arrivo: linea verticale gialla sul grafico, con il nome dell'evento
+   for(int i = 0; i < 5; i++) ObjectDelete(0, PAI_PFX + "evl" + IntegerToString(i));
+   string evs[];
+   int m = StringSplit(Get(k, v, "linee_eventi"), ';', evs);
+   for(int i = 0; i < m && i < 5; i++)
+   {
+      int c = StringFind(evs[i], ",");
+      if(c <= 0) continue;
+      datetime t = (datetime)StringToInteger(StringSubstr(evs[i], 0, c));
+      string nm = PAI_PFX + "evl" + IntegerToString(i);
+      if(ObjectCreate(0, nm, OBJ_VLINE, 0, t, 0))
+      {
+         ObjectSetInteger(0, nm, OBJPROP_COLOR, clrGold);
+         ObjectSetInteger(0, nm, OBJPROP_STYLE, STYLE_DOT);
+         ObjectSetInteger(0, nm, OBJPROP_SELECTABLE, false);
+         ObjectSetString(0, nm, OBJPROP_TEXT, StringSubstr(evs[i], c + 1));
+         ObjectSetString(0, nm, OBJPROP_TOOLTIP, StringSubstr(evs[i], c + 1));
+      }
+   }
+}
+
 void DrawPanel()
 {
    string k[], v[];
@@ -262,6 +323,7 @@ void DrawPanel()
    string err = Get(k, v, "errori") + " " + Get(k, v, "messaggio");
    Label(PAI_PFX + "err", x0 + 14, y, StringLen(err) > 1 ? err : " ", clrOrange, 8); y += 18;
    ObjectSetInteger(0, PAI_PFX + "bg", OBJPROP_YSIZE, y - y0 + 6);
+   DrawRadar(k, v, x0 + W + 6, y0 + 168);
 
    HLine(PAI_PFX + "sl", StringToDouble(Get(k, v, "pos_stop")), C'255,80,80', "PREDICT AI stop");
    HLine(PAI_PFX + "tp", StringToDouble(Get(k, v, "pos_obiettivo")), clrLime, "PREDICT AI obiettivo");

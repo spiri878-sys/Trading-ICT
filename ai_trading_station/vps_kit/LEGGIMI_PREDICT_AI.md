@@ -3,12 +3,32 @@
 Funziona con **qualsiasi broker** (Vantage, Axi, ...) e **qualsiasi conto** (demo o reale): lo metti sul grafico
 dell'oro e lavora su quel conto. Lotto e modalità li decidi tu.
 
-## 1. Le chiavi delle AI gratuite (una volta sola)
-- **Groq**: vai su console.groq.com, entra con Google, menu "API Keys" > "Create API Key", copia la chiave.
-- **Gemini**: vai su aistudio.google.com, "Get API key" > "Create API key", copia la chiave (Gemini guarda anche la foto del grafico).
-- Facoltative (riserve se le altre finiscono le richieste del giorno): openrouter.ai (Keys) e cloud.cerebras.ai (API Keys).
-- Al primo avvio si apre **CHIAVI.txt** nel Blocco note: incolla le chiavi dopo il segno `=`, salva e chiudi.
-  Le chiavi restano solo sul tuo PC e non vengono mai stampate.
+## 1. Le chiavi delle AI gratuite (una volta sola, 10 minuti)
+Sono gratis, senza carta di credito. **Non mandarle a nessuno (nemmeno in chat)**: vanno solo nel file CHIAVI.txt sul tuo PC.
+
+**Groq (la principale, velocissima)**
+1. Apri console.groq.com e premi "Sign in" > "Continue with Google".
+2. Nel menu a sinistra: **API Keys** > **Create API Key**, nome "predict", conferma.
+3. Copia la chiave (inizia con `gsk_`): si vede una volta sola.
+
+**Gemini (Google: guarda anche la foto del grafico)**
+1. Apri aistudio.google.com ed entra con Google; accetta le condizioni.
+2. Premi **Get API key** > **Create API key** (se chiede un progetto, "Create API key in new project").
+3. Copia la chiave (inizia con `AIza`).
+
+**OpenRouter (riserva, facoltativa)**
+1. openrouter.ai > Sign in con Google > in alto a destra il tuo profilo > **Keys** > **Create Key**.
+2. Copia la chiave (inizia con `sk-or-`). Usiamo solo i modelli gratuiti: non serve ricaricare credito.
+
+**Cerebras (riserva, facoltativa)**
+1. cloud.cerebras.ai > accedi con Google > **API Keys** > **Generate API Key**.
+2. Copia la chiave (inizia con `csk-`).
+
+**Dove metterle**: al primo doppio clic su AVVIA_PREDICT_AI.bat si apre **CHIAVI.txt** nel Blocco note. Incolla ogni
+chiave dopo il suo `=` (niente spazi, niente virgolette), per esempio `GROQ_API_KEY=gsk_...`. Salva (Ctrl+S), chiudi e
+rilancia il .bat. Nella finestra nera vedrai "Chiavi AI trovate: gemini, groq ..." e per ognuna "attiva".
+Se una chiave è sbagliata, la finestra lo dice e il bot passa alle altre. Bastano Groq + Gemini; con tutte e 4 non resta
+mai senza AI.
 
 ## 2. Avvio
 1. Apri MetaTrader 5 e fai il login al conto (prima la **DEMO**).
@@ -32,6 +52,9 @@ dell'oro e lavora su quel conto. Lotto e modalità li decidi tu.
 ## 5. Il pannello
 - Robot animato: **blu** = pensa/attende, **verde** = BUY, **rosso** = SELL.
 - Vuoi un'altra immagine? Metti una foto chiamata **ROBOT.png** (o ROBOT.jpg) accanto al .bat e riavvia: la ritaglia e la anima da solo.
+- **RADAR DELL'ORO** (sotto il robot): i 7 timeframe colorati (verde su, rosso giù), la previsione sul prossimo dato
+  (prima/dopo/fuori), il calendario di tutte le valute, le notizie, gli altri mercati, il piano della sessione, il COT e il conto.
+- Linee gialle verticali sul grafico: i dati rossi in arrivo.
 - Bottone **STOP entrate**: niente nuove entrate (il trade aperto continua a essere gestito). **RIPRENDI** per ripartire.
 - Sul grafico: linee di entrata, stop, obiettivo e frecce delle decisioni (per rivedere la giornata).
 - Diario, lezioni, decisioni: cartella `MQL5\Files\PREDICT_AI` del terminale (File > Apri cartella dati).
