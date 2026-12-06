@@ -122,3 +122,23 @@ Rotazione automatica quando un servizio non risponde o ha finito le richieste. O
 | F | dopo 1-2 mesi di pagellino: decisione dell'utente su demo con ordini |
 
 Limite onesto: un'AI non si può provare sul passato, perché ha visto i prezzi storici durante l'addestramento. Il pagellino in tempo reale è l'unica prova valida.
+
+## 9. Aggiunte scelte dall'utente (06/12/2026)
+
+- **Avvocato del diavolo.** Una seconda AI gratuita, di un fornitore diverso, cerca i motivi per NON entrare. Si entra solo se la prima risponde in modo convincente.
+- **Diario serale e report settimanale** scritti dall'AI: cosa ha fatto, perché, cosa ha imparato.
+- **Posizionamento degli altri:**
+  - COT, cioè i grandi fondi;
+  - sentiment dei trader privati, da leggere al contrario;
+  - flussi dell'ETF GLD;
+  - acquisti delle banche centrali.
+- **Pausa dopo una serie storta.** Dopo 3 perdite di fila o il tetto di perdita giornaliera, stop fino al giorno dopo. Il lotto non cambia.
+- **Rivedi la giornata.** Ogni decisione resta sul grafico con freccia e motivo, rivedibile dal pannello.
+- **Pannello** in stile robot futuristico blu neon, con personaggio e nome **nostri**: niente marchi o personaggi di altri.
+
+## 10. Gira H24 sul PC dell'utente (niente VPS)
+
+- **Stop sempre presso il broker.** Lo stop è inviato insieme all'ordine: se il PC si spegne, la posizione resta protetta.
+- **Avvio automatico** di MT5 e del servizio all'accensione e dopo un riavvio.
+- **Controllo di vita.** Se il servizio o il collegamento cadono: nessuna nuova entrata, avviso.
+- Istruzioni per togliere sospensione e ibernazione e per spostare i riavvii di Windows Update fuori dagli orari di mercato.
