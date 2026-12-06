@@ -159,3 +159,14 @@ Limite onesto: un'AI non si può provare sul passato, perché ha visto i prezzi 
 - **L'avvocato del diavolo dà un parere, non un veto.** Decide il capo. Bloccano da soli solo i limiti di ferro e la finestra notizie (15 minuti prima / 5 minuti dopo).
 - **Occasioni perse.** Anche ogni ATTENDI e ogni segnale scartato viene seguito per finta. Il pagellino mostra quanto avrebbero reso, e il bot impara sia quando è troppo prudente sia quando è troppo aggressivo.
 - **Frequenza guida:** circa 1-3 entrate al giorno. Il pagellino la misura. Se per 3 giorni di mercato non entra mai e le occasioni perse sono positive, il riassunto delle lezioni glielo dice.
+
+## 13. Tutto gratis senza blocchi
+
+- **Più fornitori e più modelli in fila:** Groq (diversi modelli, ognuno con il suo limite giornaliero), Gemini, OpenRouter (:free), Cerebras. Passa da sola al successivo quando uno non risponde (timeout 20 s, nuovo tentativo con attesa crescente) o quando ha finito le richieste.
+- **Contatore delle richieste** per fornitore e modello, azzerato all'orario di ciascuno:
+  - vicino al limite passa al successivo;
+  - se tutti sono bassi entra in **modalità compatta**: una sola chiamata con tutti i ruoli invece di 5, e risveglio solo sugli eventi.
+- **Niente richieste inutili.** Calendario, notizie e altri mercati si scaricano una volta ogni 5-15 minuti e si riusano. La foto del grafico parte solo nei momenti di decisione.
+- **Ultima riserva (facoltativa):** un modello locale gratuito sul PC (Ollama). Senza limiti, ma meno intelligente e solo se il PC regge.
+- **Se tutto tace:** nessuna nuova entrata. La posizione aperta resta con stop e obiettivo già presso il broker. Il pannello lo mostra in rosso.
+- Stima con la squadra completa: circa 500-700 richieste al giorno, divise su più fornitori. Va misurata nella prima settimana.
