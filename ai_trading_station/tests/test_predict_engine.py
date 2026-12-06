@@ -500,3 +500,19 @@ def test_quiet_market_has_no_reopening_block():
     m1 = pd.DataFrame({"open": 2000.0, "high": 2001.0, "low": 1999.0, "close": 2000.0, "spread": 20}, index=idx)
     r = F.reopen_info(m1, idx[-1], {"bid": 2000.0, "ask": 2000.25}, 0.01)
     assert not r["riapertura_recente"] and not r["spread_anomalo"]
+
+
+def test_no_panic_close_in_first_30_minutes(tmp_path):
+    eng, mt5 = setup_engine(tmp_path, mode="TRADING")
+    p = mt5.price
+    eng.chain = FakeChain([buy(p), {"decisione": "BUY", "fiducia": 8},
+                           {"azione": "CHIUDI", "motivo": "piccola perdita, chiudo"}])
+    eng.step()
+    assert len(mt5.positions) == 1
+    now = pd.Timestamp.now(tz="UTC")
+    eng.manage(now, [], eng.broker.tick(), eng.broker.position(), "prova")
+    assert len(mt5.positions) == 1 and "rifiutata" in eng.S["ultima_gestione_txt"]       # kept: the stop protects
+    red = F.CalEvent(now + pd.Timedelta(minutes=10), "USD", "CPI", "ROSSO")
+    eng.chain.answers = [{"azione": "CHIUDI", "motivo": "CPI tra 10 minuti"}]
+    eng.manage(now, [red], eng.broker.tick(), eng.broker.position(), "prova")
+    assert len(mt5.positions) == 0                                                       # red data imminent: allowed

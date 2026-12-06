@@ -79,7 +79,7 @@ Rispondi SOLO JSON: {"obiezioni": ["..."], "decisione": "BUY|SELL|ATTENDI", "fid
 MANAGE = """Hai una posizione aperta sull'oro. Gestiscila come un trader umano esperto: puoi tenere, chiudere una parte,
 portare lo stop a pareggio, fare trailing (scegli tu il metodo: ultimo minimo/massimo, FVG, ATR...), spostare
 l'obiettivo, chiudere tutto. Lo stop si puo' solo AVVICINARE, e solo quando il trade guadagna almeno 1R (quanto
-rischiava all'entrata): prima di +1R lo stop resta quello iniziale (non strozzare il trade). Considera notizie in arrivo, notte/weekend (swap e gap),
+rischiava all'entrata): prima di +1R lo stop resta quello iniziale (non strozzare il trade). Nei primi 30 minuti dopo l'entrata NON chiudere per una piccola perdita o un rumore: lo stop e' gia' sul broker e protegge (chiudi solo per un dato rosso imminente). Considera notizie in arrivo, notte/weekend (swap e gap),
 altre coppie, se il motivo dell'entrata vale ancora, se il trade e' fermo da ore. Se sta per uscire un dato rosso e
 la posizione non e' almeno a pareggio, valuta seriamente pareggio, riduzione o chiusura (lo spread si allarga e lo
 stop puo' saltare). Venerdi' sera valuta il rischio di gap del lunedi'; di notte considera lo swap.

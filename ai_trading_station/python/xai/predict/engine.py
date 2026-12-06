@@ -333,6 +333,7 @@ class Engine:
             except Exception:  # noqa: BLE001
                 pass
         self.S["idea_in_attesa"] = None
+        self.S["ultima_gestione_dati"] = {"t": self.clock(), "prezzo": entry}     # first check after 5 minutes, not at once
         self.say(f"ENTRATO {'BUY' if direction > 0 else 'SELL'} a mercato {entry} stop {d['stop']} obiettivo {d['obiettivo']}"
                  f" ({'virtuale' if tgt is self.virtual else 'REALE'})")
 
@@ -366,6 +367,15 @@ class Engine:
             gain = (price - float(op["entrata"])) * (1 if op.get("dir", 1) > 0 else -1)
             if risk > 0 and gain < risk:          # fixed rule: the stop moves only after +1R, never earlier
                 self.S["ultima_gestione_txt"] = f"TIENI (stop invariato: guadagno {gain / risk:.1f}R, si sposta da +1R)"
+                return
+        if a in ("CHIUDI", "PARZIALE") and op.get("entrata") and op.get("stop_iniziale") and op.get("ora"):
+            risk = abs(float(op["entrata"]) - float(op["stop_iniziale"]))
+            gain = (price - float(op["entrata"])) * (1 if op.get("dir", 1) > 0 else -1)
+            young = now - pd.Timestamp(op["ora"]) < pd.Timedelta(minutes=30)
+            red_soon = any(e.impact == "ROSSO" and pd.Timedelta(0) <= e.t - now <= pd.Timedelta(minutes=30) for e in (cal or []))
+            if young and risk > 0 and gain < risk and not red_soon:   # fixed rule: no panic exits in the first 30 minutes
+                self.S["ultima_gestione_txt"] = (f"TIENI (chiusura rifiutata: trade aperto da meno di 30 minuti, "
+                                                 f"{gain / risk:.1f}R; lo stop protegge)")
                 return
         if a == "CHIUDI":
             res = tgt.close(1.0, t=now) if tgt is self.virtual else tgt.close(1.0)
