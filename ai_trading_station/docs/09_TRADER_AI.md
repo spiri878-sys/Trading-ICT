@@ -12,7 +12,7 @@ Richiesta dell'utente: un trader AI che studia il grafico giorno e notte e decid
 
 ## 1. Quando pensa
 
-Il trader non guarda una sola candela. A ogni risveglio riceve tutti i timeframe da M1 a D1 (M1, M5, M15, H1, H4, D1, W1).
+Il trader non guarda una sola candela. A ogni risveglio studia tutti i 7 timeframe richiesti dall'utente: M1, M5, M15, M30, H1, H4, D1. In più riceve, come solo contesto, massimo e minimo della settimana in corso e di quella precedente.
 
 Si risveglia:
 

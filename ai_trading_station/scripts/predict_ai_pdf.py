@@ -36,7 +36,7 @@ SEZIONI = [
         "preimpostata decide al posto suo: restano soltanto i tuoi limiti di sicurezza.",
     ]),
     ("3. Quando pensa", [
-        "Ragiona a ogni chiusura M15, ma guarda tutti i timeframe: M1, M5, M15, H1, H4, D1, W1.",
+        "Ragiona a ogni chiusura M15, ma studia tutti i timeframe: M1, M5, M15, M30, H1, H4, D1 (più massimi e minimi della settimana).",
         "Si sveglia subito quando esce una notizia, quando l'oro fa uno scatto anomalo, quando rompe un livello "
         "chiave (massimo o minimo di Asia, Londra, NY, di ieri, della settimana) o quando arriva una notizia urgente.",
         "Con un trade aperto controlla ogni 5 minuti.",
