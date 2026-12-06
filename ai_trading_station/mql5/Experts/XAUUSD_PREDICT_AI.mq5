@@ -348,8 +348,8 @@ void DrawPanel()
    }
    ObjectDelete(0, PAI_PFX + "wait");
    long upd = StringToInteger(Get(k, v, "aggiornato"));
-   bool alive = MathAbs((long)TimeGMT() - upd) < 120;
-   Label(PAI_PFX + "alive", x0 + 14, y, alive ? "AI collegata" : (g_launch_msg != "" ? g_launch_msg : "AI NON collegata da piu' di 2 minuti"), alive ? clrLime : clrRed, 9);
+   bool alive = MathAbs((long)TimeGMT() - upd) < 360;
+   Label(PAI_PFX + "alive", x0 + 14, y, alive ? "AI collegata" : (g_launch_msg != "" ? g_launch_msg : "AI NON collegata da piu' di 6 minuti"), alive ? clrLime : clrRed, 9);
    if(!alive && g_launch_msg != "") y += 16;
    Label(PAI_PFX + "mkt", x0 + 200, y, "mercato " + Get(k, v, "mercato") + "   budget AI " + Get(k, v, "budget_ai"), dim, 9);
    y += 18;
@@ -423,7 +423,7 @@ bool BrainAlive()
 {
    string k[], v[];
    if(!ReadStatus(k, v)) return false;
-   return MathAbs((long)TimeGMT() - StringToInteger(Get(k, v, "aggiornato"))) < 90;
+   return MathAbs((long)TimeGMT() - StringToInteger(Get(k, v, "aggiornato"))) < 360;
 }
 
 void AutoStart()
