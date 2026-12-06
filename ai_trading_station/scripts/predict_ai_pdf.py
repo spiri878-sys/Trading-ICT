@@ -107,6 +107,14 @@ SEZIONI = [
         "Garanzie perché entri: niente veti dell'avvocato del diavolo, soglia di fiducia 6 su 10, bloccano solo "
         "le protezioni, occasioni perse misurate, guida di 1-3 entrate al giorno.",
     ]),
+    ("8d. Riunione del venerdì e lotto", [
+        "Ogni venerdì sera l'AI rilegge tutti i trade della settimana e le occasioni perse, e riscrive il suo "
+        "manuale personale sull'oro: cosa funziona, cosa no, errori da non ripetere. È il suo riaddestramento, "
+        "perché i modelli gratuiti non si possono riaddestrare davvero.",
+        "Con 0,10 lotti l'AI può fare parziali a passi di 0,01. Con 0,01 lotti i parziali non esistono.",
+        "Da decidere con te: saldo del conto e perdita massima per trade e al giorno, in euro. Con 0,10 lotti "
+        "uno stop di 15 $ vale 150 $: con un conto da 1.000 € il limite attuale (0,5%) non lo farebbe mai entrare.",
+    ]),
     ("9. Limiti di ferro (nel codice, l'AI non li tocca)", [
         "Solo XAUUSD, solo a mercato. Lotto fisso scelto da te. Stop obbligatorio, inviato al broker insieme "
         "all'ordine, che si può solo avvicinare. Niente martingala, grid, hedging o mediazioni. Tetto di "

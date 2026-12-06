@@ -220,3 +220,21 @@ Prima di ogni BUY o SELL, il bot fa un controllo dedicato. I dati sono presi in 
 - la guida è 1-3 entrate al giorno, controllata dal pagellino settimanale.
 
 **Da qui il progetto è CONGELATO come v1.** Le nuove idee vanno in una lista "v2" e si valutano solo con i numeri del pagellino, dopo almeno 4 settimane di osservazione.
+
+## 17. Revisione finale prima di partire (06/12/2026)
+
+**Correzioni trovate:**
+1. **Lotto 0,10 e rischio massimo.** Con 0,10 lotti, 1 $ di movimento dell'oro vale 10 $. Uno stop di 15 $ costa quindi 150 $. Il limite già esistente InpMaxRiskPerTradePct 0,5%, con un conto da 1.000 €, ammette circa 5 € a operazione: il bot non entrerebbe MAI.
+   - L'utente deve indicare il saldo del conto e la perdita massima per operazione e al giorno, in euro.
+   - Il limite non si cambia da solo (regola dell'utente).
+   - Riferimento: con 1.000 € a 0,10 lotti la simulazione storica ha portato alla rovina. A 0,01 lotti no.
+2. **I parziali richiedono lotti divisibili.** Con 0,10 lotti l'AI può chiudere a passi di 0,01 (10%). Con 0,01 lotti i parziali non esistono: restano pareggio, trailing e chiusura.
+3. **"Riaddestrare".** I modelli gratuiti non si possono riaddestrare. L'apprendimento avviene con la memoria: lezioni, statistiche del pagellino e manuale.
+
+**Aggiunte AI:**
+- **Riunione del venerdì sera.** L'AI rilegge tutti i trade della settimana, comprese le occasioni perse, e riscrive il suo **manuale personale**: cosa funziona sull'oro, cosa no, errori da non ripetere, con i numeri del pagellino. Il manuale entra nel fascicolo di ogni decisione. È il suo "riaddestramento".
+- **Calendario da due fonti:**
+  - feed gratuito settimanale di tutte le valute (USD, EUR, GBP, JPY, AUD, NZD, CNY, CHF, CAD), verificato il 06/12: 103 eventi, con previsto e precedente;
+  - calendario MT5 di Vantage per il valore uscito.
+
+**Fine revisione: si parte con la fase A.**
