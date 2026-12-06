@@ -97,6 +97,16 @@ SEZIONI = [
         "Una lezione diventa regola solo dopo almeno 10 casi. Ogni versione del bot ha un numero, e il pagellino "
         "le confronta. Tasto STOP sul pannello. Una posizione alla volta all'inizio.",
     ]),
+    ("8c. Ultimi tocchi da trader", [
+        "Momento giusto: decisa la direzione, aspetta la conferma su M1 o M5 ed entra a mercato in quell'istante "
+        "(niente pendenti). Se dopo 60 minuti la conferma non arriva, l'idea si annulla.",
+        "Stop oltre la liquidità, con un margine legato alla volatilità, mai sul livello ovvio dove lo cacciano.",
+        "Prova di coerenza: la decisione si chiede 2 volte, a 2 modelli. Se non concordano, la fiducia scende. "
+        "Entra con fiducia almeno 6 su 10.",
+        "Trade fermo da 4 ore: lo rivaluta (tenere, ridurre o chiudere) e spiega perché.",
+        "Garanzie perché entri: niente veti dell'avvocato del diavolo, soglia di fiducia 6 su 10, bloccano solo "
+        "le protezioni, occasioni perse misurate, guida di 1-3 entrate al giorno.",
+    ]),
     ("9. Limiti di ferro (nel codice, l'AI non li tocca)", [
         "Solo XAUUSD, solo a mercato. Lotto fisso scelto da te. Stop obbligatorio, inviato al broker insieme "
         "all'ordine, che si può solo avvicinare. Niente martingala, grid, hedging o mediazioni. Tetto di "
@@ -156,7 +166,7 @@ def build(out: Path) -> Path:
     }
     cover = Table([[Paragraph("XAUUSD PREDICT AI", st["t"])],
                    [Paragraph("Il trader AI H24 sull'oro: come l'abbiamo progettato", st["st"])],
-                   [Paragraph("Progetto del 06/12/2026 · solo XAUUSD · fase OSSERVAZIONE, nessun ordine", st["st"])]],
+                   [Paragraph("VERSIONE DEFINITIVA v1 · 06/12/2026 · solo XAUUSD · fase OSSERVAZIONE, nessun ordine", st["st"])]],
                   colWidths=[170 * mm])
     cover.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), BLU), ("LINEBELOW", (0, -1), (-1, -1), 3, NEON),
                                ("TOPPADDING", (0, 0), (-1, -1), 10), ("BOTTOMPADDING", (0, 0), (-1, -1), 10)]))

@@ -204,3 +204,19 @@ Prima di ogni BUY o SELL, il bot fa un controllo dedicato. I dati sono presi in 
 11. **Versioni.** Ogni cambio di prompt, modello o fascicolo ha un numero di versione. Il pagellino confronta le versioni, così si sa se una modifica ha migliorato o peggiorato.
 12. **Tasto STOP sul pannello** (senza Telegram): ferma subito le nuove entrate. Le posizioni aperte restano con il loro stop.
 13. **Massimo 1 posizione aperta alla volta** all'inizio. Più posizioni solo se il pagellino lo giustifica e l'utente approva.
+
+## 16. Ultimi accorgimenti e VERSIONE DEFINITIVA v1 (06/12/2026)
+
+1. **Il momento giusto, sempre a mercato.** Quando il capo decide la direzione, il bot aspetta la conferma su M1 o M5 (rottura di una piccola struttura o candela di rifiuto) ed entra **a mercato** in quell'istante. Non usa ordini pendenti. Se la conferma non arriva entro 60 minuti, l'idea si annulla e finisce tra le occasioni perse.
+2. **Stop dove non lo cacciano.** Lo stop va oltre la liquidità vicina, con un margine legato all'ATR, mai esattamente sul livello ovvio dove stanno tutti.
+3. **Prova di coerenza.** Per le entrate la domanda al capo si fa 2 volte, con 2 modelli diversi quando possibile. Se le risposte non concordano sulla direzione, la fiducia scende. Si entra solo se la fiducia resta almeno 6 su 10.
+4. **Trade che non si muove.** Se dopo 4 ore H1 il trade è ancora vicino all'entrata, l'AI deve rivalutarlo (tenere, ridurre o chiudere) e motivare la scelta.
+
+**Garanzie contro la paralisi** (deve entrare):
+- l'avvocato del diavolo non ha veto;
+- la soglia di fiducia è 6 su 10, non di più;
+- a bloccare da sole sono solo le protezioni (finestra notizie, rischio con il lotto fisso, tetto giornaliero, pausa dopo 3 perdite);
+- le occasioni perse vengono misurate;
+- la guida è 1-3 entrate al giorno, controllata dal pagellino settimanale.
+
+**Da qui il progetto è CONGELATO come v1.** Le nuove idee vanno in una lista "v2" e si valutano solo con i numeri del pagellino, dopo almeno 4 settimane di osservazione.
