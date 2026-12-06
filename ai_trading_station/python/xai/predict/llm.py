@@ -39,13 +39,14 @@ DEFAULTS = [
              [r"gpt-oss-120b", r"llama-3\.3-70b", r"llama-4-maverick", r"qwen3?-.*32b", r"kimi", r"llama-4-scout",
               r"gpt-oss-20b"], 900, max_out=2500,
              extra={"reasoning_effort": "low", "response_format": {"type": "json_object"}}),
+    Provider("mistral", "https://api.mistral.ai/v1", "MISTRAL_API_KEY",
+             [r"mistral-large-latest", r"mistral-medium-latest", r"magistral-medium-latest", r"mistral-small-latest"], 900,
+             extra={"response_format": {"type": "json_object"}}),
     Provider("gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY",
              [r"gemini-[\d.]+-flash$", r"gemini-flash-latest", r"gemini-[\d.]+-flash(?!.*(tts|image|live|audio))",
               r"gemini-[\d.]+-flash-lite"], 200, vision=True, extra={"reasoning_effort": "low"}),
     Provider("openrouter", "https://openrouter.ai/api/v1", "OPENROUTER_API_KEY",
              [r":free$"], 45),
-    Provider("mistral", "https://api.mistral.ai/v1", "MISTRAL_API_KEY",
-             [r"mistral-large-latest", r"mistral-medium-latest", r"magistral-medium-latest", r"mistral-small-latest"], 900),
     Provider("cerebras", "https://api.cerebras.ai/v1", "CEREBRAS_API_KEY",
              [r"gpt-oss-120b", r"llama-3\.3-70b", r"qwen.*", r"llama"], 900),
     Provider("ollama", "http://127.0.0.1:11434/v1", None, [r".*"], 100000),
@@ -259,6 +260,9 @@ class Chain:
                     return {"ok": True, "json": j, "text": text, "ai": p.name, "model": m}
                 if st in (401, 403):
                     p.disabled = f"chiave rifiutata ({st})"
+                    break
+                if st == 402:                                      # key ok but no (free) plan active on the account
+                    p.disabled = "piano non attivo sul sito (attiva il piano gratuito)"
                     break
                 if st == 404:
                     p.models = [x for x in p.models if x != m]

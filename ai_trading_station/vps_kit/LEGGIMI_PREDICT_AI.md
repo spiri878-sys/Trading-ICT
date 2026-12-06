@@ -21,11 +21,11 @@ Sono gratis, senza carta di credito. **Non mandarle a nessuno (nemmeno in chat)*
 2. Copia la chiave (inizia con `sk-or-`). Usiamo solo i modelli gratuiti: non serve ricaricare credito.
 
 **Cerebras (consigliata: velocissima, 1 milione di parole al giorno gratis)**
-1. cloud.cerebras.ai > accedi con Google > **API Keys** > **Generate API Key**.
+1. cloud.cerebras.ai > accedi con Google > alla schermata dei crediti scegli **Limited Credits** (gratis, senza carta) > Continue > **API Keys** > **Generate API Key**.
 2. Copia la chiave (inizia con `csk-`).
 
 **Mistral (consigliata: grande riserva gratuita)**
-1. console.mistral.ai > Sign up (Google va bene) > scegli il piano gratuito **Experiment** (chiede il numero di telefono per un codice).
+1. console.mistral.ai > Sign up (Google va bene) > **attiva il piano gratuito Experiment** (Billing / piani, chiede il numero di telefono per un codice). Senza il piano la chiave esiste ma Mistral risponde 'serve un abbonamento' e il bot lo salta.
 2. **API Keys** > **Create new key** > copia la chiave.
 
 **Dove metterle**: al primo doppio clic su AVVIA_PREDICT_AI.bat si apre **CHIAVI.txt** nel Blocco note. Incolla ogni

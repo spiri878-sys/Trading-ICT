@@ -246,7 +246,8 @@ class Engine:
         direction = 1 if d["decisione"] == "BUY" else -1
         # second trader: devil's advocate + independent decision (a different AI when possible)
         r2 = self.chain.ask(T.SYSTEM, f"{T.SECOND}\n\nPROPOSTA DEL COLLEGA:\n{json.dumps(r1['json'], ensure_ascii=False)[:3000]}"
-                                      f"\n\nFASCICOLO:\n{text}", self._image(), avoid=r1["ai"], max_tokens=900)
+                                      f"\n\nFASCICOLO:\n{text}", self._image(), avoid=r1["ai"], max_tokens=900,
+                            prefer_vision=False)
         second = r2.get("json") if r2.get("ok") else None
         agree = bool(second) and str(second.get("decisione", "")).upper() == d["decisione"]
         fid = d["fiducia"]
