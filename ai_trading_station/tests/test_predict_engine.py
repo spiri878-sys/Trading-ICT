@@ -475,3 +475,33 @@ def test_no_settings_yet_shows_message(tmp_path):
     eng.symbol = ""
     eng.step()
     assert "Carica l'EA" in E.read_kv(tmp_path / "stato.txt")["messaggio"]
+
+
+def test_reopening_gap_read_and_no_entry_in_first_15_minutes(tmp_path):
+    idx1 = pd.date_range("2026-12-04 21:00", "2026-12-04 21:58", freq="1min", tz="UTC")     # Friday
+    idx2 = pd.date_range("2026-12-06 23:00", "2026-12-06 23:09", freq="1min", tz="UTC")     # Sunday reopening
+    m1 = pd.DataFrame({"open": 2000.0, "high": 2001.0, "low": 1999.0, "close": 2000.0, "spread": 20},
+                      index=idx1.append(idx2))
+    m1.loc[idx2, ["open", "high", "low", "close"]] = [2015.0, 2016.0, 2014.0, 2015.0]
+    now = pd.Timestamp("2026-12-06 23:10", tz="UTC")
+    r = F.reopen_info(m1, now, {"bid": 2015.0, "ask": 2016.5}, 0.01)
+    assert r["riapertura_recente"] and r["gap_dollari"] == 15.0 and not r["gap_riempito"]
+    assert r["minuti_da_riapertura"] == 10 and r["pausa_ore"] > 40
+    assert r["spread_anomalo"] and r["spread_normale"] == 0.2              # 1.5 $ against 0.20 $ usual
+    r2 = F.reopen_info(m1, now + pd.Timedelta(hours=1), {"bid": 2015.0, "ask": 2015.2}, 0.01)
+    assert r2["minuti_da_riapertura"] == 70 and not r2["spread_anomalo"]
+    # the engine refuses to enter while the reopening is fresh, and records the idea instead
+    eng, mt5 = setup_engine(tmp_path, mode="TRADING")
+    eng.frames = {"M1": m1}
+    tick = {"bid": 2015.0, "ask": 2015.2}
+    d = buy(2015.0)
+    d["fiducia_finale"] = 8
+    eng.enter(now, 1, d, tick)
+    assert mt5.sent == []
+
+
+def test_quiet_market_has_no_reopening_block():
+    idx = pd.date_range("2026-12-07 08:00", periods=300, freq="1min", tz="UTC")
+    m1 = pd.DataFrame({"open": 2000.0, "high": 2001.0, "low": 1999.0, "close": 2000.0, "spread": 20}, index=idx)
+    r = F.reopen_info(m1, idx[-1], {"bid": 2000.0, "ask": 2000.25}, 0.01)
+    assert not r["riapertura_recente"] and not r["spread_anomalo"]

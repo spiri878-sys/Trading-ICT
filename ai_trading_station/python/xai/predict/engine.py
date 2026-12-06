@@ -182,6 +182,7 @@ class Engine:
             "memoria_di_mercato": self.stats.get("memoria_mercato", {}),
             "situazione_attuale": self.S.get("condizioni_ora", {}),
             "mie_statistiche_per_condizione": M.own_stats(self.mem.trades(), self.mem.ideas()),
+            "riapertura_e_spread": self._reopen(now, tick),
         }
         if h1m:
             extra["altri_mercati_h1"] = F.intermarket_check(h1m, now, 0)
@@ -284,9 +285,27 @@ class Engine:
             return
         self.enter(now, direction, d, tick)
 
+    def _reopen(self, now, tick) -> dict:
+        try:
+            point = float(self.broker.spec().point)
+        except Exception:  # noqa: BLE001
+            point = 0.01
+        try:
+            return F.reopen_info(self.frames.get("M1"), now, tick, point)
+        except Exception as e:  # noqa: BLE001
+            return {"nota": f"non disponibile ({type(e).__name__})"}
+
     def enter(self, now, direction, d, tick):
         if self.settings.get("pausa", "0") == "1":
             self.say("Pausa attiva (tasto STOP): nessuna nuova entrata")
+            return
+        ro = self._reopen(now, tick)
+        if (ro.get("riapertura_recente") and ro.get("minuti_da_riapertura", 999) < 15) or ro.get("spread_anomalo"):
+            why = ("primi 15 minuti dopo la riapertura del mercato" if ro.get("riapertura_recente")
+                   and ro.get("minuti_da_riapertura", 999) < 15 else
+                   f"spread anomalo ({ro.get('spread_ora')} contro {ro.get('spread_normale')} normale)")
+            self.say(f"Entrata rimandata: {why}")
+            self._idea(now, direction, (tick["bid"] + tick["ask"]) / 2, d["stop"], d["obiettivo"], why, d)
             return
         ll = self.S.get("ultima_perdita") or {}
         if ll and ll.get("dir") == direction and now - pd.Timestamp(ll["ora"]) < pd.Timedelta(hours=4):

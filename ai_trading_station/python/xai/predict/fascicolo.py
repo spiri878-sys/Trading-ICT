@@ -503,3 +503,39 @@ def similar_cases(h1: pd.DataFrame, k: int = 40, horizons=(4, 24)) -> dict:
                               "mediana_$": round(float(np.median(usd)), 1)}
     out["esempi"] = [str(t)[:16] for t in chosen[:5]]
     return out
+
+
+def reopen_info(m1: pd.DataFrame | None, now: pd.Timestamp, tick: dict | None = None, point: float = 0.01,
+                pause_min: int = 45, lookback_h: int = 36) -> dict:
+    """Market reopening (weekend or daily pause): close before the pause, first price after, gap in $, whether the gap
+    is already filled, minutes since reopening, and the current spread compared with the usual one."""
+    out: dict = {"riapertura_recente": False}
+    if m1 is None or len(m1) < 3:
+        return out
+    idx = m1.index
+    start = int(idx.searchsorted(now - pd.Timedelta(hours=lookback_h)))
+    recent = m1.iloc[max(start - 1, 0):]           # keep the bar before the window: the pause may start before it
+    if len(recent) >= 2:
+        gaps = recent.index.to_series().diff()
+        brk = gaps[gaps > pd.Timedelta(minutes=pause_min)]
+        if len(brk):
+            t_open = brk.index[-1]
+            pos = m1.index.get_loc(t_open)
+            before = m1.iloc[pos - 1]
+            after = m1.iloc[pos:]
+            gap = float(after["open"].iloc[0]) - float(before["close"])
+            filled = bool((after["low"].min() <= float(before["close"])) if gap > 0 else
+                          (after["high"].max() >= float(before["close"])))
+            out = {"riapertura_recente": True, "ora_riapertura_utc": str(t_open),
+                   "minuti_da_riapertura": int((now - t_open).total_seconds() // 60),
+                   "pausa_ore": round((t_open - m1.index[pos - 1]).total_seconds() / 3600, 1),
+                   "chiusura_prima_della_pausa": round(float(before["close"]), 2),
+                   "primo_prezzo_dopo": round(float(after["open"].iloc[0]), 2),
+                   "gap_dollari": round(gap, 2), "gap_riempito": filled if abs(gap) > 0 else True}
+    if tick and "spread" in m1.columns:
+        usual = float(m1["spread"].iloc[-1000:].median()) * point
+        now_sp = float(tick["ask"] - tick["bid"])
+        out["spread_ora"] = round(now_sp, 2)
+        out["spread_normale"] = round(usual, 2)
+        out["spread_anomalo"] = bool(usual > 0 and now_sp > 3 * usual)
+    return out
