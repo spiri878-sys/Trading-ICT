@@ -238,3 +238,23 @@ Prima di ogni BUY o SELL, il bot fa un controllo dedicato. I dati sono presi in 
   - calendario MT5 di Vantage per il valore uscito.
 
 **Fine revisione: si parte con la fase A.**
+
+## 18. Decisione dell'utente (06/12/2026): protezioni tolte, lotto suo, H24
+
+Sono ordini espliciti dell'utente. Prima la prova in demo.
+
+- **Lotto: lo decide solo l'utente.** Input `InpLotto`, per esempio 0,50 su 1.000 €. Il bot non lo cambia e non lo blocca.
+- **Rimosse dal bot** (input, di serie SPENTI come chiesto, riaccendibili solo dall'utente):
+  - rischio massimo per operazione;
+  - tetto di perdita giornaliera;
+  - pausa dopo 3 perdite;
+  - finestra notizie di 15 minuti prima / 5 dopo: l'AI decide da sola se entrare prima o dopo il dato.
+- **H24:** nessun orario vietato. Opera in qualsiasi sessione, se l'AI lo ritiene giusto.
+- **Restano** (fanno parte delle regole dell'utente o del funzionamento, non sono limiti di rischio):
+  - solo XAUUSD, solo a mercato;
+  - stop sempre inviato al broker insieme all'ordine, deciso dall'AI: se il PC si spegne, la posizione non resta scoperta;
+  - lo stop si può solo avvicinare;
+  - niente martingala, grid, hedging o mediazioni;
+  - 1 posizione alla volta;
+  - tasto STOP sul pannello.
+- **Numeri messi nel fascicolo,** perché l'AI li conosca: a 0,50 lotti 1 $ di movimento dell'oro vale 50 $, e uno stop di 20 $ vale circa 1.000 $, cioè circa tutto il conto da 1.000 €. L'AI riceve saldo, lotto e valore di 1 $, così sa quanto costa ogni stop.

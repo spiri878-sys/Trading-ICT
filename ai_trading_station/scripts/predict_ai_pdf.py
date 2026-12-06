@@ -92,7 +92,7 @@ SEZIONI = [
         "Statistiche vere dai nostri dati 2008-2026: reazione dell'oro a ogni NFP, CPI e FOMC, e comportamento "
         "tipico per orario (apertura di Londra e NY, ore morte).",
         "Anti-allucinazione: ogni numero che l'AI cita viene controllato. Se sbaglia i fatti, la decisione è scartata.",
-        "Rischio coerente con il tuo lotto fisso: se lo stop è troppo largo per il rischio massimo, non entra.",
+        "L'AI conosce saldo, lotto e valore di ogni dollaro di movimento: sa quanto costa ogni stop.",
         "Al massimo 1 rientro dopo uno stop, e solo se spiega cosa è cambiato. Notte e weekend vanno motivati.",
         "Una lezione diventa regola solo dopo almeno 10 casi. Ogni versione del bot ha un numero, e il pagellino "
         "le confronta. Tasto STOP sul pannello. Una posizione alla volta all'inizio.",
@@ -104,22 +104,26 @@ SEZIONI = [
         "Prova di coerenza: la decisione si chiede 2 volte, a 2 modelli. Se non concordano, la fiducia scende. "
         "Entra con fiducia almeno 6 su 10.",
         "Trade fermo da 4 ore: lo rivaluta (tenere, ridurre o chiudere) e spiega perché.",
-        "Garanzie perché entri: niente veti dell'avvocato del diavolo, soglia di fiducia 6 su 10, bloccano solo "
-        "le protezioni, occasioni perse misurate, guida di 1-3 entrate al giorno.",
+        "Garanzie perché entri: niente veti dell'avvocato del diavolo, soglia di fiducia 6 su 10, nessun "
+        "blocco di rischio od orario, occasioni perse misurate, guida di 1-3 entrate al giorno.",
     ]),
     ("8d. Riunione del venerdì e lotto", [
         "Ogni venerdì sera l'AI rilegge tutti i trade della settimana e le occasioni perse, e riscrive il suo "
         "manuale personale sull'oro: cosa funziona, cosa no, errori da non ripetere. È il suo riaddestramento, "
         "perché i modelli gratuiti non si possono riaddestrare davvero.",
         "Con 0,10 lotti l'AI può fare parziali a passi di 0,01. Con 0,01 lotti i parziali non esistono.",
-        "Da decidere con te: saldo del conto e perdita massima per trade e al giorno, in euro. Con 0,10 lotti "
-        "uno stop di 15 $ vale 150 $: con un conto da 1.000 € il limite attuale (0,5%) non lo farebbe mai entrare.",
     ]),
-    ("9. Limiti di ferro (nel codice, l'AI non li tocca)", [
-        "Solo XAUUSD, solo a mercato. Lotto fisso scelto da te. Stop obbligatorio, inviato al broker insieme "
-        "all'ordine, che si può solo avvicinare. Niente martingala, grid, hedging o mediazioni. Tetto di "
-        "perdita giornaliera. Pausa fino al giorno dopo dopo 3 perdite di fila. Niente entrate da 15 minuti "
-        "prima a 5 minuti dopo una notizia rossa.",
+    ("9. Decisione tua: protezioni tolte, lotto tuo, H24", [
+        "Il lotto lo decidi solo tu (per esempio 0,50 su 1.000 euro): il bot non lo cambia e non lo blocca.",
+        "Tolti come hai chiesto (restano come opzioni spente, che puoi riaccendere tu): rischio massimo per "
+        "operazione, perdita massima giornaliera, pausa dopo 3 perdite, blocco notizie. Sulle notizie decide l'AI.",
+        "H24: nessun orario vietato.",
+        "Restano: solo oro e solo a mercato; stop sempre presso il broker (se il PC si spegne non resti "
+        "scoperto) e solo da avvicinare; niente martingala, grid, coperture o mediazioni; 1 posizione alla "
+        "volta; tasto STOP sul pannello.",
+        "Da sapere: a 0,50 lotti ogni dollaro di movimento dell'oro vale 50 $, e uno stop di 20 $ vale circa "
+        "tutto il conto da 1.000 euro. L'AI conosce saldo e lotto e ne tiene conto quando mette lo stop. "
+        "Prima si prova in demo.",
     ]),
     ("10. Tutto gratis senza blocchi", [
         "Più AI gratuite in fila: Groq (più modelli), Gemini (anche per la foto del grafico), OpenRouter, "
