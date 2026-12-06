@@ -1,0 +1,108 @@
+# 09 – TRADER AI H24 sull'oro (progetto, 06/12/2026)
+
+Richiesta dell'utente: un trader AI che studia il grafico giorno e notte e decide tutto da solo.
+- Decide quando entrare, sempre **a mercato**: niente ordini pendenti, niente limiti.
+- Gestisce il trade: tenere, parziale, pareggio, trailing, chiusura.
+- Legge il calendario completo di tutte le valute, le notizie e gli altri mercati.
+- Impara dai propri errori.
+- Usa AI gratuite.
+- Niente regole preimpostate che decidono al posto suo.
+
+**Stato:** solo progetto. Fase OSSERVAZIONE: nessun ordine al broker finché il pagellino non convince l'utente e lui non approva esplicitamente.
+
+## 1. Quando pensa
+
+Il trader non guarda una sola candela. A ogni risveglio riceve tutti i timeframe da M1 a D1 (M1, M5, M15, H1, H4, D1, W1).
+
+Si risveglia:
+
+| Quando | Perché |
+|---|---|
+| a ogni chiusura M15 | ritmo di base. Ogni minuto sarebbero 1.440 richieste al giorno, oltre i limiti gratuiti, e decisioni sul rumore |
+| subito, su **evento** | pubblicazione di una notizia del calendario, movimento M1 anomalo (oltre 2×ATR M1), rottura di un livello chiave (massimo o minimo di Asia, Londra, NY, ieri, settimana), spread anomalo, notizia urgente |
+| ogni 5 minuti con un trade aperto | gestione più stretta |
+
+## 2. Il fascicolo (cosa vede a ogni risveglio)
+
+- **Prezzo**, su 7 timeframe:
+  - struttura (HH/HL, BOS, CHoCH);
+  - livelli ICT (OB, FVG, liquidità, PDH/PDL, PWH/PWL);
+  - sessioni (Asia, Londra, NY) con ora legale;
+  - ATR, ADX, distanza dalle medie.
+- **Calendario completo, tutte le valute**:
+  - USD, EUR, GBP, JPY, CNY, CHF, CAD, AUD;
+  - banche centrali e discorsi;
+  - impatto, previsto, precedente e uscito;
+  - minuti mancanti al prossimo evento forte.
+- **Notizie**: titoli delle ultime ore da fonti affidabili, ripuliti contro l'iniezione di comandi (`news.py`). Temi: Fed e banche centrali, geopolitica, Cina, dazi, acquisti di oro delle banche centrali.
+- **Altri mercati**: DXY, EURUSD, USDJPY, rendimenti USA 10 anni e reali, argento, petrolio, S&P500, VIX, BTC. Per ciascuno, la variazione e se conferma o contraddice il movimento dell'oro.
+- **Memoria storica**: i casi più simili dal 2008 con il loro esito (`memory.py`, `analogs.py`).
+- **Le sue lezioni**: il riassunto aggiornato dei propri errori e successi (sezione 5).
+- **Stato del conto**: posizione aperta, R corrente, perdita del giorno, spread, swap.
+
+## 3. Cosa risponde (JSON verificato)
+
+- **Senza posizione:**
+  - `BUY` / `SELL` / `ATTENDI`;
+  - stop (obbligatorio) e obiettivo;
+  - motivo;
+  - prove a favore e contro;
+  - "cosa mi farebbe cambiare idea";
+  - fiducia.
+- **Con posizione aperta:**
+  - `TIENI` / `PARZIALE x%` / `PAREGGIO` / `TRAILING nuovo_stop` / `CHIUDI`;
+  - motivo.
+
+Una risposta che non è un JSON valido, oppure che viola i limiti della sezione 4, è scartata. Al suo posto vale `ATTENDI` o `TIENI`.
+
+## 4. Limiti di ferro (nel codice, l'AI non li può toccare)
+
+- solo XAUUSD, solo **ordini a mercato**;
+- lotto fisso scelto dall'utente;
+- stop obbligatorio, che si può **solo avvicinare**;
+- niente martingala, grid, hedging, mediazioni o aggiunte;
+- tetto di perdita giornaliera;
+- niente entrate da 15 minuti prima a 5 minuti dopo una notizia rossa;
+- spread massimo;
+- se nessuna AI risponde: nessuna entrata, e la posizione resta con il suo stop e il suo obiettivo;
+- protezioni esistenti di `XAI_Executor.mq5` invariate.
+
+## 5. Impara dai propri errori
+
+- **Dopo ogni trade chiuso** (vero o osservato), l'AI scrive una lezione: cosa ha visto, cosa è successo, errore o merito. La lezione è salvata con il contesto (sessione, regime, notizie).
+- **Ogni giorno** un riassunto compatto delle lezioni, con le statistiche vere del pagellino per tipo di situazione, entra nel fascicolo.
+- **Le lezioni non cambiano i limiti di ferro.** Una lezione che contraddice i numeri del pagellino viene marcata come tale.
+
+## 6. Pagellino (il giudice)
+
+- Ogni decisione è registrata con ora, prezzo, stop, obiettivo e motivo.
+- L'esito si calcola sui prezzi veri, con spread e swap.
+- Ogni trade viene gestito in parallelo in 3 modi:
+  - AI;
+  - gestione fissa 4R/72h;
+  - solo stop e obiettivo.
+- Confronto con l'entrata a caso.
+- Numeri riportati: R medio, profit factor, discesa massima, operazioni al giorno, anni-equivalenti.
+- Pannello nel grafico MT5 e file `research/TRADER_AI_PAGELLA.md`.
+
+## 7. AI gratuite in fila
+
+1. Groq (es. gpt-oss-120b): circa 1.000 richieste al giorno per modello sul piano gratuito.
+2. Gemini.
+3. OpenRouter (modelli :free).
+4. Cerebras.
+
+Rotazione automatica quando un servizio non risponde o ha finito le richieste. Ogni chiave sta nella variabile d'ambiente del PC dell'utente: **mai** nel repository né nei log. Uso stimato: 150-300 richieste al giorno.
+
+## 8. Fasi (ognuna con test, poi approvazione dell'utente)
+
+| Fase | Cosa |
+|---|---|
+| A | fascicolo completo + calendario di tutte le valute + altri mercati, con test |
+| B | trader AI (prompt, JSON, limiti di ferro, AI in fila), con risposte registrate nei test |
+| C | gestione del trade + pagellino a 3 gestioni |
+| D | lezioni dai propri errori |
+| E | pannello nel grafico MT5 + pacchetto per il PC dell'utente, in OSSERVAZIONE |
+| F | dopo 1-2 mesi di pagellino: decisione dell'utente su demo con ordini |
+
+Limite onesto: un'AI non si può provare sul passato, perché ha visto i prezzi storici durante l'addestramento. Il pagellino in tempo reale è l'unica prova valida.
