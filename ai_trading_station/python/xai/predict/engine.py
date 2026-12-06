@@ -260,13 +260,15 @@ class Engine:
         r2 = self.chain.ask(T.SYSTEM, f"{T.SECOND}\n\nPROPOSTA DEL COLLEGA:\n{json.dumps(r1['json'], ensure_ascii=False)[:3000]}"
                                       f"\n\nFASCICOLO:\n{text}", self._image(), avoid=r1["ai"], max_tokens=900,
                             prefer_vision=False)
-        second = r2.get("json") if r2.get("ok") else None
+        second = r2.get("json") if r2.get("ok") and isinstance(r2.get("json"), dict) else None
         agree = bool(second) and str(second.get("decisione", "")).upper() == d["decisione"]
         fid = d["fiducia"]
         if second and not agree:            # devil's advocate against: -2 (a strong idea, 8+, still goes through)
             fid = max(1, fid - 2)
         d["fiducia_finale"] = fid
-        d["obiezioni"] = (second or {}).get("obiezioni", [])[:4] if second else ["secondo parere non disponibile"]
+        ob = (second or {}).get("obiezioni") if isinstance(second, dict) else None
+        ob = [ob] if isinstance(ob, str) else ob if isinstance(ob, list) else []
+        d["obiezioni"] = [str(x)[:200] for x in ob][:4] if second else ["secondo parere non disponibile"]
         self.S["ultima_decisione"] = {**d, "ora": str(now), "ai": row["ai"],
                                       "secondo": f"{r2.get('ai', '-')}/{r2.get('model', '-')}" if second else "-"}
         self.mem.decision({**row, "decisione": d["decisione"], "fiducia": d["fiducia"], "fiducia_finale": fid,
