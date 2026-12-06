@@ -398,3 +398,43 @@ def test_stop_not_moved_before_plus_1R(tmp_path):
     eng.chain.answers = [{"azione": "TRAILING", "nuovo_stop": round(p + 2, 2), "motivo": "proteggo"}]
     eng.manage(pd.Timestamp.now(tz="UTC"), [], eng.broker.tick(), eng.broker.position(), "prova")
     assert mt5.positions[0]["sl"] == round(p + 2, 2)
+
+
+def test_real_broker_refusals_are_retried(tmp_path):
+    """Unsupported filling (10030) -> other mode; requote (10004) -> fresh price; Algo Trading off (10027) -> clear text."""
+    mt5 = FakeMT5()
+    b = B.Broker(mt5, "XAUUSD+", tmp_path)
+    codes = [10030, 10004, 10009]
+    orig = mt5.order_send
+
+    def send(req):
+        r = orig(req)
+        r.retcode = codes.pop(0) if codes else 10009
+        if r.retcode != 10009 and mt5.positions:
+            mt5.positions.clear()
+        return r
+    mt5.order_send = send
+    p = mt5.price
+    r = b.open_market(1, 0.01, round(p - 8, 2), round(p + 20, 2))
+    assert r["ok"] and len(mt5.sent) == 3 and mt5.sent[1]["type_filling"] != mt5.sent[0]["type_filling"]
+    mt5.positions.clear()
+    mt5.order_send = lambda req: types.SimpleNamespace(retcode=10027, comment="AutoTrading disabled by client", price=0, volume=0)
+    r = b.open_market(1, 0.01, round(p - 8, 2), round(p + 20, 2))
+    assert not r["ok"] and "Algo Trading" in r["errore"]
+
+
+def test_closed_trade_profit_is_only_this_position(tmp_path):
+    eng, mt5 = setup_engine(tmp_path, mode="TRADING")
+    p = mt5.price
+    eng.chain = FakeChain([buy(p), {"decisione": "BUY", "fiducia": 8}])
+    eng.step()
+    assert eng.S["aperta"]["ticket"] == 1
+    D = types.SimpleNamespace
+    mt5.deals = [D(position_id=9, entry=1, profit=-50.0, swap=0, commission=0, price=p - 5, time=0, magic=909090),
+                 D(position_id=1, entry=0, profit=0.0, swap=0, commission=-1.0, price=p, time=0, magic=909090),
+                 D(position_id=1, entry=1, profit=40.0, swap=0, commission=-1.0, price=p + 8, time=0, magic=909090)]
+    mt5.history_deals_get = lambda *a, **k: [x for x in mt5.deals if k.get("position") in (None, x.position_id)]
+    mt5.positions.clear()
+    eng.check_closed(pd.Timestamp.now(tz="UTC"))
+    t = eng.mem.trades()
+    assert t["profitto"].iloc[-1] == 38.0                       # 40 - 2 commissions, not the other trade's -50

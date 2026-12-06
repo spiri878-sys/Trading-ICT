@@ -36,11 +36,17 @@ def install_ea(mt5) -> str:
     dst = dst_dir / src.name
     try:
         dst_dir.mkdir(parents=True, exist_ok=True)
-        if not dst.exists() or dst.read_bytes() != src.read_bytes():
-            shutil.copy2(src, dst)
         ex5 = dst.with_suffix(".ex5")
-        if ex5.exists() and ex5.stat().st_mtime >= dst.stat().st_mtime:
-            return "EA gia' compilato"
+        changed = not dst.exists() or dst.read_bytes() != src.read_bytes()
+        if changed:
+            shutil.copy(src, dst)                     # new file time: the old compiled EA is never kept by mistake
+            if ex5.exists():
+                try:
+                    ex5.unlink()
+                except OSError:
+                    pass
+        if not changed and ex5.exists():
+            return "EA gia' compilato e aggiornato"
         me = Path(ti.path) / "metaeditor64.exe"
         if me.exists():
             log = dst_dir / "XAUUSD_PREDICT_AI_compile.log"

@@ -300,6 +300,8 @@ class Engine:
             r = self.broker.open_market(direction, self.lot(), d["stop"], d["obiettivo"], d["motivo"])
         if not r.get("ok"):
             self.say(f"Entrata rifiutata: {r.get('errore') or r.get('commento')}")
+            if r.get("retcode") == 10027:
+                self.errors.append(r["errore"])
             self._idea(now, direction, (tick["bid"] + tick["ask"]) / 2, d["stop"], d["obiettivo"], "entrata rifiutata", d)
             return
         entry = r.get("prezzo") or (tick["ask"] if direction > 0 else tick["bid"])
@@ -308,6 +310,13 @@ class Engine:
                             "regime": d["regime"], "controllo": d["controllo"], "motivo": d["motivo"],
                             "lotti": self.lot(), "virtuale": tgt is self.virtual,
                             "condizioni": M.tags_text(self.S.get("condizioni_ora") or {})}
+        if tgt is not self.virtual:
+            try:
+                bp = self.broker.position()
+                if bp:
+                    self.S["aperta"].update(ticket=bp["ticket"], entrata=bp["entrata"] or entry, lotti=bp["lotti"])
+            except Exception:  # noqa: BLE001
+                pass
         self.S["idea_in_attesa"] = None
         self.say(f"ENTRATO {'BUY' if direction > 0 else 'SELL'} a mercato {entry} stop {d['stop']} obiettivo {d['obiettivo']}"
                  f" ({'virtuale' if tgt is self.virtual else 'REALE'})")
@@ -369,12 +378,25 @@ class Engine:
             done = self.virtual.closed[-1] if self.virtual.closed else {}
             exit_p, profit = done.get("prezzo_uscita"), done.get("profitto")
         else:
-            hist = self.mt5.history_deals_get(pd.Timestamp(op["ora"]).to_pydatetime() - pd.Timedelta(days=1),
-                                              pd.Timestamp.now(tz="UTC").to_pydatetime() + pd.Timedelta(days=2)) or []
-            mine = [x for x in hist if int(getattr(x, "magic", 0)) == self.broker.magic]
-            profit = round(sum(float(x.profit) + float(getattr(x, "swap", 0)) + float(getattr(x, "commission", 0))
-                               for x in mine if int(getattr(x, "entry", 0)) in (1, 3)), 2) if mine else None
-            exit_p = float(mine[-1].price) if mine else None
+            done = None
+            if op.get("ticket"):                              # only THIS position's deals (not the whole day)
+                try:
+                    done = self.broker.last_closed_deal(int(op["ticket"]))
+                except Exception:  # noqa: BLE001
+                    done = None
+            if done:
+                exit_p, profit = done["prezzo_uscita"], done["profitto"]
+            else:
+                t0 = pd.Timestamp(op["ora"]).to_pydatetime().replace(tzinfo=None)
+                hist = self.mt5.history_deals_get(t0 - pd.Timedelta(days=1),
+                                                  pd.Timestamp.now(tz="UTC").to_pydatetime().replace(tzinfo=None)
+                                                  + pd.Timedelta(days=2)) or []
+                mine = [x for x in hist if int(getattr(x, "magic", 0)) == self.broker.magic
+                        and int(getattr(x, "entry", 0)) in (1, 3)]
+                last = mine[-1:]                              # the most recent exit only
+                profit = round(sum(float(x.profit) + float(getattr(x, "swap", 0)) + float(getattr(x, "commission", 0))
+                                   for x in last), 2) if last else None
+                exit_p = float(last[-1].price) if last else None
         risk_usd = abs(op["entrata"] - op["stop_iniziale"]) * op["lotti"] * self.broker.spec().contract
         R = round(profit / risk_usd, 3) if profit is not None and risk_usd else None
         row = {"aperta": op["ora"], "chiusa": str(now), "verso": "BUY" if op["dir"] > 0 else "SELL",

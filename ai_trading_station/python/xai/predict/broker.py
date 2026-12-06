@@ -278,9 +278,36 @@ class Broker:
         return self._send(req)
 
     def _send(self, req: dict) -> dict:
-        r = self.mt5.order_send(req)
-        if r is None:
-            return {"ok": False, "errore": f"order_send: {self.mt5.last_error()}"}
-        ok = int(r.retcode) in (10008, 10009, 10010)          # placed / done / done partially
-        return {"ok": ok, "retcode": int(r.retcode), "commento": str(getattr(r, "comment", "")),
-                "prezzo": float(getattr(r, "price", 0.0) or 0.0), "volume": float(getattr(r, "volume", 0.0) or 0.0)}
+        """Send with the fixes a real broker may need: another filling mode (10030), a fresh price after a
+        requote / price change / no quotes (10004, 10020, 10021). Clear message when Algo Trading is off (10027)."""
+        m = self.mt5
+        fillings = [req.get("type_filling")] + [f for f in (m.ORDER_FILLING_FOK, m.ORDER_FILLING_IOC,
+                                                             m.ORDER_FILLING_RETURN) if f != req.get("type_filling")]
+        r, tries = None, 0
+        while tries < 6:
+            tries += 1
+            r = m.order_send(req)
+            if r is None:
+                return {"ok": False, "errore": f"order_send: {m.last_error()}"}
+            rc = int(r.retcode)
+            if rc == 10030 and "type_filling" in req and len(fillings) > 1:
+                fillings.pop(0)
+                req = {**req, "type_filling": fillings[0]}
+                continue
+            if rc in (10004, 10020, 10021) and req.get("action") == m.TRADE_ACTION_DEAL and tries <= 3:
+                time.sleep(0.5)
+                t = m.symbol_info_tick(self.symbol)
+                if t is not None:
+                    buy = req.get("type") == m.ORDER_TYPE_BUY
+                    req = {**req, "price": float(t.ask if buy else t.bid)}
+                continue
+            break
+        rc = int(r.retcode)
+        ok = rc in (10008, 10009, 10010)          # placed / done / done partially
+        out = {"ok": ok, "retcode": rc, "commento": str(getattr(r, "comment", "")),
+               "prezzo": float(getattr(r, "price", 0.0) or 0.0), "volume": float(getattr(r, "volume", 0.0) or 0.0)}
+        if rc == 10027:
+            out["errore"] = "Algo Trading SPENTO in MetaTrader: premi il pulsante Algo Trading (deve essere verde)"
+        elif not ok:
+            out["errore"] = f"broker ha rifiutato (codice {rc}: {out['commento']})"
+        return out
