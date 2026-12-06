@@ -279,7 +279,7 @@ def report_card(trades: pd.DataFrame, ideas: list, events: dict) -> dict:
         r = np.array([i["R"] for i in done], float)
         out["occasioni_perse"] = {"n": len(r), "R_medio": round(float(r.mean()), 3),
                                   "vinte_pct": round(100 * float((r > 0).mean()))}
-    ev = [e for e in events.values() if e.get("giusta") is not None]
+    ev = [e for e in events.values() if isinstance(e.get("giusta"), bool)]
     if ev:
         out["previsioni_eventi"] = {"n": len(ev), "giuste_pct": round(100 * np.mean([e["giusta"] for e in ev]))}
     return out

@@ -388,11 +388,7 @@ class Engine:
                 exp = str(v.get("direzione_oro_attesa", "")).upper()
                 mv = tick["bid"] - float(v.get("prezzo_prima") or tick["bid"])
                 v["mossa_1h"] = round(mv, 2)
-                v["giusta"] = None if exp not in ("SU", "GIU") else bool((mv > 0) == (exp == "SU"))
-                if v["giusta"] is None:
-                    v["giusta"] = False if exp in ("SU", "GIU") else None
-                if v["giusta"] is None:
-                    v["giusta"] = "INCERTA"
+                v["giusta"] = bool((mv > 0) == (exp == "SU")) if exp in ("SU", "GIU") else "INCERTA"
         self.mem.save_events(evs)
         sess = sessions.primary(now)
         day = now.strftime("%Y-%m-%d")
@@ -515,6 +511,11 @@ class Engine:
             "motivo": T.ascii_text(d.get("motivo", ""), 300), "obiezioni": T.ascii_text("; ".join(d.get("obiezioni", [])), 220),
             "stop": d.get("stop", ""), "obiettivo": d.get("obiettivo", ""), "ora_decisione": d.get("ora", ""),
             "racconto": T.ascii_text(self.S.get("racconto", ""), 420),
+            "pos_entrata": pos["entrata"] if pos else "", "pos_stop": pos["stop"] if pos else "",
+            "pos_obiettivo": pos["obiettivo"] if pos else "",
+            "decisione_server": int(pd.Timestamp(d["ora"]).timestamp()) + int(self.broker.offset or 0)
+            if d.get("ora") and self.broker else "",
+            "prezzo_decisione": tick["bid"] if tick and d.get("ora") else "",
             "prossimo_evento": T.ascii_text(nxt or "-", 120),
             "posizione": T.ascii_text(f"{pos['verso']} {pos['lotti']} da {pos['entrata']} SL {pos['stop']} TP {pos['obiettivo']} P/L {pos['profitto']}"
                                       if pos else "nessuna", 160),
