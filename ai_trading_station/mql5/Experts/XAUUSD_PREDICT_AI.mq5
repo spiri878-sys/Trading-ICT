@@ -25,6 +25,9 @@ datetime g_last_m15 = 0;
 datetime g_last_cal = 0;
 string   g_last_dec_time = "";
 int      g_lines = 0;
+int      g_frame = 0;
+int      g_ticks = 0;
+string   g_robot = "blu";
 
 //+------------------------------------------------------------------+
 string ModeText() { return (InpModalita == PAI_TRADING) ? "TRADING" : "OSSERVAZIONE"; }
@@ -191,6 +194,24 @@ void HLine(const string name, const double price, const color clr, const string 
    ObjectSetInteger(0, name, OBJPROP_SELECTABLE, false);
 }
 
+// robot animato (3D, 12 fotogrammi): blu = pensa/attende, verde = BUY, rosso = SELL. Immagini in MQL5\\Images.
+void Robot(const int x, const int y)
+{
+   string n = PAI_PFX + "robot";
+   if(ObjectFind(0, n) < 0)
+   {
+      ObjectCreate(0, n, OBJ_BITMAP_LABEL, 0, 0, 0);
+      ObjectSetInteger(0, n, OBJPROP_CORNER, CORNER_LEFT_UPPER);
+      ObjectSetInteger(0, n, OBJPROP_SELECTABLE, false);
+      ObjectSetInteger(0, n, OBJPROP_HIDDEN, true);
+      ObjectSetInteger(0, n, OBJPROP_ZORDER, 10);
+   }
+   ObjectSetInteger(0, n, OBJPROP_XDISTANCE, x);
+   ObjectSetInteger(0, n, OBJPROP_YDISTANCE, y);
+   string f = StringFormat("\\Images\\pai_%s_%02d.bmp", g_robot, g_frame);
+   if(!ObjectSetString(0, n, OBJPROP_BMPFILE, 0, f)) ObjectDelete(0, n);   // immagini mancanti: niente robot
+}
+
 void DrawPanel()
 {
    string k[], v[];
@@ -199,6 +220,7 @@ void DrawPanel()
    int mx = (W - 30) / 7;
    color bg = C'8,20,48', neon = C'30,136,255', txt = C'220,232,255', dim = C'140,160,200';
    Rect(PAI_PFX + "bg", x0, y0, W, 600, bg, neon);
+   Robot(x0 + W + 6, y0);
    Label(PAI_PFX + "title", x0 + 14, y0 + 8, "XAUUSD PREDICT AI", neon, 16, "Segoe UI Black");
    Label(PAI_PFX + "sub", x0 + 14, y0 + 36, _Symbol + "  |  " + ModeText() + "  |  lotto " + DoubleToString(InpLotto, 2) +
          "  |  " + (AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_REAL ? "CONTO REALE" : "CONTO DEMO"), dim, 9);
@@ -217,6 +239,7 @@ void DrawPanel()
    y += 22;
    string dec = Get(k, v, "decisione");
    color dc = (dec == "BUY") ? clrLime : (dec == "SELL") ? C'255,80,80' : clrGold;
+   g_robot = (dec == "BUY") ? "verde" : (dec == "SELL") ? "rosso" : "blu";
    Label(PAI_PFX + "dec", x0 + 14, y, dec == "" ? "-" : dec, dc, 26, "Segoe UI Black");
    Label(PAI_PFX + "fid", x0 + 170, y + 6, "fiducia " + Get(k, v, "fiducia") + "/10", txt, 11);
    Label(PAI_PFX + "fid2", x0 + 170, y + 26, "SL " + Get(k, v, "stop") + "   TP " + Get(k, v, "obiettivo"), dim, 9);
@@ -280,7 +303,7 @@ int OnInit()
    FolderCreate(PAI_DIR);
    WriteSettings();
    ExportCalendar();
-   EventSetTimer(5);
+   EventSetMillisecondTimer(150);   // animazione del robot; il lavoro vero ogni 5 secondi
    DrawPanel();
    Print("PREDICT AI: pannello pronto su ", _Symbol, " modalita ", ModeText(), " lotto ", DoubleToString(InpLotto, 2));
    return INIT_SUCCEEDED;
@@ -301,6 +324,10 @@ void OnDeinit(const int reason)
 
 void OnTimer()
 {
+   g_frame = (g_frame + 1) % 12;
+   Robot(10 + InpLarghezza + 6, 25);
+   ChartRedraw(0);
+   if(++g_ticks % 33 != 0) return;
    WriteSettings();
    if(TimeCurrent() - g_last_cal > 1800) ExportCalendar();
    Screenshot();

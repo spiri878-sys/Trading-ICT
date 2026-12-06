@@ -23,8 +23,30 @@ def demo():
     print(DEMO, len(files), "file")
 
 
+PREDICT = ROOT / "vps_kit" / "dist" / "XAUUSD_PREDICT_AI.zip"
+PREDICT_CODE = ["python/xai/*.py", "python/xai/predict/*.py", "scripts/predict_ai.py", "scripts/predict_ai_robot.py",
+                "mql5/Experts/XAUUSD_PREDICT_AI.mq5", "mql5/Images/pai_*.bmp"]
+PREDICT_TOP = ["vps_kit/AVVIA_PREDICT_AI.bat", "vps_kit/requirements_predict_ai.txt", "vps_kit/LEGGIMI_PREDICT_AI.md",
+               "vps_kit/CHIAVI_esempio.txt"]
+
+
+def predict(out=PREDICT, extra=()):
+    """XAUUSD PREDICT AI: the .bat, guide and key template at the top, the code in ai_trading_station/."""
+    files = sorted({p for pat in PREDICT_CODE for p in ROOT.glob(pat) if p.is_file() and "__pycache__" not in p.parts})
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for p in files:
+            z.write(p, Path("XAUUSD_PREDICT_AI") / "ai_trading_station" / p.relative_to(ROOT))
+        for pat in PREDICT_TOP:
+            p = ROOT / pat
+            z.write(p, Path("XAUUSD_PREDICT_AI") / p.name)
+        for p in extra:
+            z.write(p, Path("XAUUSD_PREDICT_AI") / Path(p).name)
+    print(out, len(files) + len(PREDICT_TOP) + len(extra), "file")
+
+
 def main():
     OUT.parent.mkdir(exist_ok=True)
+    predict()
     demo()
     files = sorted({p for pat in PATTERNS for p in ROOT.glob(pat) if p.is_file() and "__pycache__" not in p.parts
                     and p.name != "make_kit_zip.py"})
@@ -35,4 +57,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    if sys.argv[1:2] == ["predict"]:
+        predict()
+    else:
+        main()

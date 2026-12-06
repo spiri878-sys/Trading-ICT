@@ -51,6 +51,26 @@ def install_ea(mt5) -> str:
         return f"EA non copiato ({e}): copia a mano mql5/Experts/XAUUSD_PREDICT_AI.mq5"
 
 
+def install_robot(mt5) -> str:
+    """Robot animato del pannello: se accanto al .bat c'e' ROBOT.jpg/png (una foto tua) lo ritaglia e lo anima,
+    altrimenti usa il robot XAUUSD PREDICT AI incluso."""
+    dst = Path(mt5.terminal_info().data_path) / "MQL5" / "Images"
+    try:
+        dst.mkdir(parents=True, exist_ok=True)
+        for name in ("ROBOT.jpg", "ROBOT.jpeg", "ROBOT.png", "robot.jpg", "robot.png"):
+            foto = ROOT.parent / name
+            if foto.exists():
+                sys.path.insert(0, str(ROOT / "scripts"))
+                import predict_ai_robot  # noqa: PLC0415
+                predict_ai_robot.from_photo(foto, dst)
+                return f"Robot del pannello: la tua foto {name}, animata"
+        for f in (ROOT / "mql5" / "Images").glob("pai_*.bmp"):
+            shutil.copy2(f, dst / f.name)
+        return "Robot del pannello: XAUUSD PREDICT AI animato"
+    except Exception as e:  # noqa: BLE001
+        return f"Robot del pannello non installato ({e}): il bot funziona lo stesso"
+
+
 def ollama_up() -> bool:
     try:
         with urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=2):
@@ -75,6 +95,7 @@ def main():
     print(f"Collegato: {getattr(acc, 'company', '?')} | conto {'DEMO' if acc.trade_mode == 0 else 'REALE'} | "
           f"saldo {acc.balance} {acc.currency}")
     print(install_ea(mt5))
+    print(install_robot(mt5))
     folder = Path(mt5.terminal_info().data_path) / "MQL5" / "Files" / "PREDICT_AI"
     folder.mkdir(parents=True, exist_ok=True)
     keys = {k: os.environ[k] for k in KEY_NAMES if os.environ.get(k)}

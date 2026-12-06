@@ -17,6 +17,12 @@ InpMaxRiskPerTradePct 0,5% sotto ~22k$: decide l'utente. POI (docs/08, stato att
 le 3 entrate M15 NY_ORB, ASIA_BREAK, PULLBACK_EMA20 col trend D1+H4 (python/xai/intraday.py, unico per lab e Brain),
 profilo Executor INTRADAY_3R, ~1 op/giorno; corretti 3 difetti del controllo qualita' (ora server, pausa giornaliera,
 lunedi'); pacchetto vps_kit/dist/AVVIA_DEMO_XAI.zip (AVVIA_DEMO.bat) consegnato, solo demo. Si attende il suo esito. Mai trading automatico in queste fasi.
+**XAUUSD PREDICT AI (06/12/2026, docs/09_TRADER_AI.md)**: trader AI H24 con AI gratuite (Groq/Gemini/OpenRouter/Cerebras/Ollama),
+python/xai/predict/ + scripts/predict_ai.py + EA pannello mql5/Experts/XAUUSD_PREDICT_AI.mq5 (non manda ordini; mai compilato qui:
+lo compila il lanciatore con MetaEditor). Generico per ogni broker, demo/reale; lotto e modalita' OSSERVAZIONE/TRADING li sceglie
+l'utente; protezioni rischio/giornaliere tolte su sua richiesta (stop obbligatorio, una posizione, solo a mercato restano).
+Kit: vps_kit/dist/XAUUSD_PREDICT_AI.zip (AVVIA_PREDICT_AI.bat, LEGGIMI_PREDICT_AI.md, CHIAVI_esempio.txt). Robot animato del
+pannello (scripts/predict_ai_robot.py); la foto ROBOT.png dell'utente (immagine di terzi) NON va nel repository.
 Branch di lavoro: `claude/gifted-cannon-3ud35m` (commit e push lì, niente PR se non chiesta). Piano completo:
 `football/PIANO_MACCHINA.md` (punti 0-14): seguilo, piccoli passi, aggiornamento in chat dopo ogni passo.
 
