@@ -516,3 +516,15 @@ def test_no_panic_close_in_first_30_minutes(tmp_path):
     eng.chain.answers = [{"azione": "CHIUDI", "motivo": "CPI tra 10 minuti"}]
     eng.manage(now, [red], eng.broker.tick(), eng.broker.position(), "prova")
     assert len(mt5.positions) == 0                                                       # red data imminent: allowed
+
+
+def test_second_opinion_wait_costs_1_opposite_costs_2(tmp_path):
+    eng, mt5 = setup_engine(tmp_path, mode="TRADING")
+    p = mt5.price
+    eng.chain = FakeChain([buy(p, conf=7), {"decisione": "ATTENDI", "fiducia": 5, "obiezioni": ["aspetterei"]}])
+    eng.step()
+    assert len(mt5.sent) == 1                                   # 7 - 1 = 6: enters
+    eng2, mt52 = setup_engine(tmp_path / "b", mode="TRADING") if (tmp_path / "b").mkdir() is None else (None, None)
+    eng2.chain = FakeChain([buy(mt52.price, conf=7), {"decisione": "SELL", "fiducia": 7, "obiezioni": ["contro"]}])
+    eng2.step()
+    assert mt52.sent == []                                      # 7 - 2 = 5: stays out

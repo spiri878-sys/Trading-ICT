@@ -264,8 +264,9 @@ class Engine:
         second = r2.get("json") if r2.get("ok") and isinstance(r2.get("json"), dict) else None
         agree = bool(second) and str(second.get("decisione", "")).upper() == d["decisione"]
         fid = d["fiducia"]
-        if second and not agree:            # devil's advocate against: -2 (a strong idea, 8+, still goes through)
-            fid = max(1, fid - 2)
+        if second and not agree:            # devil's advocate: opposite side -2, only "wait" -1
+            opposite = str(second.get("decisione", "")).upper() in ("BUY", "SELL")
+            fid = max(1, fid - (2 if opposite else 1))
         d["fiducia_finale"] = fid
         ob = (second or {}).get("obiezioni") if isinstance(second, dict) else None
         ob = [ob] if isinstance(ob, str) else ob if isinstance(ob, list) else []
