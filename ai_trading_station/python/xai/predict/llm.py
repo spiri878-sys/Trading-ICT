@@ -40,8 +40,8 @@ class Provider:
 
 DEFAULTS = [
     Provider("groq", "https://api.groq.com/openai/v1", "GROQ_API_KEY",
-             [r"gpt-oss-120b", r"llama-3\.3-70b", r"llama-4-maverick", r"qwen3?-.*32b", r"kimi", r"llama-4-scout",
-              r"gpt-oss-20b"], 900, max_out=2500,
+             [r"gpt-oss-120b", r"llama-3\.3-70b", r"llama-4-maverick", r"qwen3?[.\d]*-.*\d+b$", r"kimi", r"llama-4-scout",
+              r"gpt-oss-20b$"], 900, max_out=2500,
              extra={"reasoning_effort": "low", "response_format": {"type": "json_object"}}),
     Provider("mistral", "https://api.mistral.ai/v1", "MISTRAL_API_KEY",
              [r"mistral-large-latest", r"mistral-medium-latest", r"magistral-medium-latest", r"mistral-small-latest"], 900,
