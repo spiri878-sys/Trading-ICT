@@ -395,3 +395,52 @@ def to_text(f: dict, max_chars: int = 14000) -> str:
             d[k] = "TAGLIATO_PER_SPAZIO"
             s = json.dumps(d, ensure_ascii=False, separators=(",", ":"), default=str)
     return s
+
+
+# ------------------------------------------------------------------ similar past situations (from the broker's history)
+
+
+def _features(h1: pd.DataFrame) -> pd.DataFrame:
+    c = h1["close"]
+    a = ta.atr(h1)
+    hi20 = h1["high"].rolling(120).max()
+    lo20 = h1["low"].rolling(120).min()
+    f = pd.DataFrame({
+        "r4": (c - c.shift(4)) / a, "r24": (c - c.shift(24)) / a, "r120": (c - c.shift(120)) / a,
+        "pos": (c - lo20) / (hi20 - lo20).replace(0, np.nan), "vol": a / a.rolling(500).mean(),
+        "ema": (ta.ema(c, 20) - ta.ema(c, 100)) / a,
+    }, index=h1.index)
+    return f
+
+
+def similar_cases(h1: pd.DataFrame, k: int = 40, horizons=(4, 24)) -> dict:
+    """The k past H1 situations most similar to now (momentum 4h/1d/5d, position in the 5-day range, volatility,
+    trend) and what gold did next (in ATR and $). Only CLOSED history; the last 5 days are excluded as candidates."""
+    if h1 is None or len(h1) < 1500:
+        return {"casi": 0}
+    f = _features(h1).dropna()
+    if len(f) < 800:
+        return {"casi": 0}
+    a = ta.atr(h1).reindex(f.index)
+    cur = f.iloc[-1]
+    hist = f.iloc[:-(120 + max(horizons))]
+    z = (hist - hist.mean()) / hist.std().replace(0, 1)
+    zc = (cur - hist.mean()) / hist.std().replace(0, 1)
+    d = np.sqrt(((z - zc) ** 2).sum(axis=1))
+    idx = d.nsmallest(k * 4).index
+    chosen = []
+    for t in idx:                                       # avoid near-duplicates (same episode)
+        if all(abs((t - u).total_seconds()) > 12 * 3600 for u in chosen):
+            chosen.append(t)
+        if len(chosen) >= k:
+            break
+    c = h1["close"]
+    pos = {t: c.index.get_loc(t) for t in chosen}
+    out = {"casi": len(chosen), "simili_a": {kk: round(float(v), 2) for kk, v in cur.items()}}
+    for hz in horizons:
+        mv = np.array([(c.iloc[pos[t] + hz] - c.iloc[pos[t]]) / a.loc[t] for t in chosen])
+        usd = np.array([c.iloc[pos[t] + hz] - c.iloc[pos[t]] for t in chosen])
+        out[f"dopo_{hz}h"] = {"su_pct": round(100 * float((mv > 0).mean())), "media_atr": round(float(mv.mean()), 2),
+                              "mediana_$": round(float(np.median(usd)), 1)}
+    out["esempi"] = [str(t)[:16] for t in chosen[:5]]
+    return out

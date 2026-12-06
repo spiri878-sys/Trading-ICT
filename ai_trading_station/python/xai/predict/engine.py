@@ -63,8 +63,11 @@ EVENT_KEYS = {"NFP": ("nonfarm", "non-farm"), "CPI": ("cpi",), "FOMC": ("fomc", 
 
 
 class Engine:
-    def __init__(self, mt5, folder: Path, chain, news=None, symbol: str = "", clock=time.time, log=print):
+    def __init__(self, mt5, folder: Path, chain, news=None, symbol: str = "", clock=time.time, log=print,
+                 positioning=None):
         self.mt5, self.dir, self.chain, self.news, self.clock, self.log = mt5, Path(folder), chain, news, clock, log
+        self.positioning = positioning
+        self.similar, self.similar_key = {}, ""
         self.dir.mkdir(parents=True, exist_ok=True)
         self.mem = T.Memory(self.dir)
         self.symbol = symbol
@@ -167,11 +170,26 @@ class Engine:
             "lezioni": T.lessons_summary(self.mem.lessons(), self.mem.manual(), self.mem.trades()),
             "pagellino": T.report_card(self.mem.trades(), self.mem.ideas(), self.mem.events()),
             "tipo_conto": acc.get("tipo_conto"), "broker": acc.get("broker"),
+            "casi_simili": self._similar(),
+            "posizionamento": self.positioning.get() if self.positioning else "non disponibile",
         }
         if h1m:
             extra["altri_mercati_h1"] = F.intermarket_check(h1m, now, 0)
         account = F.account_block(acc["saldo"], self.lot(), acc["valuta"], self.broker.spec().contract, pos)
         return F.build(now, self.frames, mk, cal, self.news.get() if self.news else None, account, extra)
+
+    def _similar(self) -> dict:
+        h1 = self.frames.get("H1")
+        if h1 is None or not len(h1):
+            return {"casi": 0}
+        key = str(h1.index[-1])
+        if key != self.similar_key:
+            try:
+                self.similar = F.similar_cases(h1)
+            except Exception as e:  # noqa: BLE001
+                self.similar = {"casi": 0, "errore": type(e).__name__}
+            self.similar_key = key
+        return self.similar
 
     # ------------------------------------------------------------------ AI calls
     def _image(self):
@@ -193,7 +211,8 @@ class Engine:
             self.say("Nessuna AI disponibile: non apro niente")
             return
         d, msg = T.check_entry(r1["json"], price, a15)
-        row = {"ora": str(now), "risveglio": why, "ai": f"{r1['ai']}/{r1['model']}", "prezzo": round(price, 2)}
+        row = {"ora": str(now), "versione": VERSION, "risveglio": why, "ai": f"{r1['ai']}/{r1['model']}",
+               "prezzo": round(price, 2)}
         if d is None:
             self.mem.decision({**row, "decisione": "SCARTATA", "motivo": msg})
             self.say(f"Decisione scartata: {msg}")
@@ -242,6 +261,14 @@ class Engine:
         if self.settings.get("pausa", "0") == "1":
             self.say("Pausa attiva (tasto STOP): nessuna nuova entrata")
             return
+        ll = self.S.get("ultima_perdita") or {}
+        if ll and ll.get("dir") == direction and now - pd.Timestamp(ll["ora"]) < pd.Timedelta(hours=4):
+            if ll.get("rientri", 0) >= 1:
+                self.say("Niente vendetta: gia' fatto 1 rientro nella stessa direzione dopo la perdita (4 ore)")
+                self._idea(now, direction, (tick["bid"] + tick["ask"]) / 2, d["stop"], d["obiettivo"], "regola anti-vendetta", d)
+                return
+            ll["rientri"] = ll.get("rientri", 0) + 1
+            self.S["ultima_perdita"] = ll
         tgt = self.target()
         if tgt is self.virtual:
             self.virtual.set_price(tick["bid"], tick["ask"], now)
@@ -325,6 +352,8 @@ class Engine:
                "R_fissa_4R72h": "", "R_solo_stop_obiettivo": ""}
         self.mem.trade(row)
         self.S["aperta"] = None
+        if R is not None and R < 0:
+            self.S["ultima_perdita"] = {"dir": op["dir"], "ora": str(now), "rientri": 0}
         self.say(f"Trade chiuso: profitto {profit} ({R} R)")
         r = self.chain.ask(T.SYSTEM, f"{T.LESSON}\nTRADE: {json.dumps(row, default=str)}\n"
                                      f"RACCONTO DEL MERCATO: {self.S.get('racconto', '')}", None, max_tokens=500)
@@ -412,7 +441,26 @@ class Engine:
                 self.say("Riunione del venerdi': manuale riscritto")
 
     # ------------------------------------------------------------------ wake-up triggers
-    def wake_reason(self, now) -> str:
+    def wake_reason(self, now, cal=None, tick=None) -> str:
+        for e in (cal or []):
+            if e.impact != "ROSSO":
+                continue
+            key = f"{e.t:%Y%m%d%H%M}{e.currency}"
+            if pd.Timedelta(minutes=1) <= now - e.t <= pd.Timedelta(minutes=4) and self.S.get("ev_dopo") != key:
+                self.S["ev_dopo"] = key
+                return f"dato appena uscito: {e.currency} {e.title} (uscito {e.actual or '?'}, previsto {e.forecast or '?'})"
+            if pd.Timedelta(minutes=15) <= e.t - now <= pd.Timedelta(minutes=25) and self.S.get("ev_prima") != key:
+                self.S["ev_prima"] = key
+                return f"tra 20 minuti {e.currency} {e.title}: decidi se entrare prima, dopo o stare fuori"
+        d1 = self.frames.get("D1")
+        if tick and d1 is not None and len(d1) > 2:
+            pdh, pdl = float(d1["high"].iloc[-1]), float(d1["low"].iloc[-1])
+            px = tick["bid"]
+            side = "sopra" if px > pdh else "sotto" if px < pdl else "dentro"
+            prev = self.S.get("lato_ieri")
+            self.S["lato_ieri"] = side
+            if prev and side != prev and side != "dentro":
+                return f"rottura del {'massimo' if side == 'sopra' else 'minimo'} di ieri"
         m15 = self.frames.get("M15")
         if m15 is not None and len(m15) and str(m15.index[-1]) != self.S.get("ultimo_m15"):
             self.S["ultimo_m15"] = str(m15.index[-1])
@@ -469,7 +517,7 @@ class Engine:
                         self.enter(now, idea["dir"], idea, tick)
                     else:
                         self.S["idea_in_attesa"] = None
-            why = self.wake_reason(now)
+            why = self.wake_reason(now, cal, tick)
             pos = self.target().position()
             if pos is None and not self.S.get("idea_in_attesa") and why and self.settings.get("pausa", "0") != "1":
                 self.decide_entry(now, cal, tick, why)
@@ -482,6 +530,13 @@ class Engine:
                 last = self.S.get("ultima_gestione_dati") or {}
                 moved = a15 and abs(tick["bid"] - float(last.get("prezzo", tick["bid"]))) > 0.3 * a15
                 every = 300 if self.chain.budget_left() >= 0.35 else 900
+                op = self.S.get("aperta") or {}
+                stale = ""
+                if op and a15 and now - pd.Timestamp(op["ora"]) > pd.Timedelta(hours=4) and \
+                        abs(tick["bid"] - float(op["entrata"])) < 0.3 * a15 and not self.S.get("fermo_avvisato") == op["ora"]:
+                    stale = "trade fermo da 4 ore vicino all'entrata: rivalutalo"
+                    self.S["fermo_avvisato"] = op["ora"]
+                why = why or stale
                 if why or moved or self.clock() - float(last.get("t", 0)) >= every:
                     self.manage(now, cal, tick, pos, why or ("movimento" if moved else "controllo periodico"))
                     self.S["ultima_gestione_dati"] = {"t": self.clock(), "prezzo": tick["bid"]}
@@ -545,6 +600,13 @@ def run_forever(engine: Engine, every_s: float = 15.0):
             engine.step()
         except Exception as e:  # noqa: BLE001 - never stop: log and continue
             engine.errors.append(f"{type(e).__name__}: {e}")
+            try:
+                if engine.mt5.terminal_info() is None:
+                    engine.mt5.shutdown()
+                    engine.mt5.initialize()
+                    engine.log("MT5 ricollegato")
+            except Exception:  # noqa: BLE001
+                pass
             engine.log(traceback.format_exc())
             try:
                 engine.write_status({"messaggio": f"errore temporaneo: {type(e).__name__}"})

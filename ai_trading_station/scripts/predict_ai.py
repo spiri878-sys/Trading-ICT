@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "python"))
 
 from xai.predict import llm  # noqa: E402
 from xai.predict.engine import Engine, run_forever  # noqa: E402
-from xai.predict.feeds import News  # noqa: E402
+from xai.predict.feeds import News, Positioning  # noqa: E402
 
 KEY_NAMES = ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "CEREBRAS_API_KEY")
 
@@ -90,7 +90,7 @@ def main():
     chain.discover()
     for s in chain.status():
         print(f"  AI {s['ai']}: {s['stato']}, modelli {s['modelli']}")
-    eng = Engine(mt5, folder, chain, News())
+    eng = Engine(mt5, folder, chain, News(), positioning=Positioning())
     print(f"Cartella di lavoro: {folder}")
     print("Ora metti l'EA XAUUSD_PREDICT_AI sul grafico dell'oro (qualsiasi timeframe).")
     print("Lascia aperta questa finestra: e' il cervello. Per fermare tutto chiudila.")

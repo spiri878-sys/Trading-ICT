@@ -74,3 +74,54 @@ class News:
             self.items = uniq[:120]
         self.last = time.time()
         return self.items
+
+
+COT_URL = ("https://publicreporting.cftc.gov/resource/6dca-aqww.json?$where=market_and_exchange_names%20like%20"
+           "'GOLD%20-%20COMMODITY%20EXCHANGE%25'&$order=report_date_as_yyyy_mm_dd%20DESC&$limit=12")
+
+
+def cot_summary(rows: list) -> dict:
+    """CFTC Commitments of Traders, gold futures (weekly, free): net position of the big speculators (non
+    commercial) and its change; extreme readings are often contrarian."""
+    out = []
+    for r in rows or []:
+        try:
+            lo, sh = float(r["noncomm_positions_long_all"]), float(r["noncomm_positions_short_all"])
+            oi = float(r["open_interest_all"])
+            out.append({"data": str(r["report_date_as_yyyy_mm_dd"])[:10], "netto_speculatori": int(lo - sh),
+                        "netto_pct_open_interest": round(100 * (lo - sh) / oi, 1) if oi else None})
+        except (KeyError, ValueError, TypeError):
+            continue
+    if not out:
+        return {"disponibile": False}
+    last = out[0]
+    prev = out[1] if len(out) > 1 else None
+    nets = [x["netto_speculatori"] for x in out]
+    return {"disponibile": True, "ultimo": last,
+            "variazione_settimana": last["netto_speculatori"] - prev["netto_speculatori"] if prev else None,
+            "posizione_nelle_ultime_12_settimane_pct": round(100 * (last["netto_speculatori"] - min(nets)) /
+                                                             max(1, max(nets) - min(nets))),
+            "nota": "grandi speculatori sui future oro COMEX (CFTC, settimanale)"}
+
+
+class Positioning:
+    """Weekly/daily data, cached for 12 hours. Retail sentiment and ETF flows have no reliable free source without
+    an account: declared as not available instead of guessed."""
+
+    def __init__(self, fetch=None, every_s: int = 12 * 3600):
+        self.fetch = fetch or News._fetch
+        self.every, self.last, self.data = every_s, 0.0, {}
+
+    def get(self) -> dict:
+        if self.data and time.time() - self.last < self.every:
+            return self.data
+        import json  # noqa: PLC0415
+        try:
+            cot = cot_summary(json.loads(self.fetch(COT_URL).decode("utf-8", errors="ignore")))
+        except Exception:  # noqa: BLE001
+            cot = self.data.get("cot_oro", {"disponibile": False})
+        self.data = {"cot_oro": cot, "sentiment_retail": "non disponibile gratis senza account",
+                     "etf_gld": "non disponibile gratis in formato leggibile",
+                     "banche_centrali": "vedi notizie (acquisti di oro delle banche centrali)"}
+        self.last = time.time()
+        return self.data
