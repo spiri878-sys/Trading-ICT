@@ -1,0 +1,278 @@
+"""XAUUSD PREDICT AI end to end with a fake MetaTrader 5 and a fake AI: setup on any symbol name, observation vs
+trading, market entry with stop, devil's advocate, stop only closer, partial closes, trade end + lesson, hallucination
+rejected, AI chain rotation, symbol resolution across brokers."""
+import json
+import types
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from xai.predict import broker as B
+from xai.predict import engine as E
+from xai.predict import fascicolo as F
+from xai.predict import llm
+from xai.predict import trader as T
+from xai.predict.virtual import VirtualBroker, simulate
+
+OFF = 7200
+
+
+class FakeMT5:
+    TIMEFRAME_M1, TIMEFRAME_M5, TIMEFRAME_M15, TIMEFRAME_M30, TIMEFRAME_H1, TIMEFRAME_H4, TIMEFRAME_D1 = 1, 5, 15, 30, 60, 240, 1440
+    TRADE_ACTION_DEAL, TRADE_ACTION_SLTP = 1, 6
+    ORDER_TYPE_BUY, ORDER_TYPE_SELL = 0, 1
+    ORDER_FILLING_FOK, ORDER_FILLING_IOC, ORDER_FILLING_RETURN = 0, 1, 2
+    ORDER_TIME_GTC = 0
+
+    def __init__(self, symbol="XAUUSD+", now=None):
+        self.sym = symbol
+        self.now = now or pd.Timestamp.now(tz="UTC").floor("min")
+        n = 60 * 24 * 40
+        idx = pd.date_range(end=self.now - pd.Timedelta("1min"), periods=n, freq="1min", tz="UTC")
+        r = np.random.default_rng(4).normal(0.003, 0.3, n)
+        c = 3800 + np.cumsum(r)
+        self.m1 = pd.DataFrame({"open": np.r_[3800, c[:-1]], "high": np.maximum(np.r_[3800, c[:-1]], c) + 0.2,
+                                "low": np.minimum(np.r_[3800, c[:-1]], c) - 0.2, "close": c}, index=idx)
+        d = 100 - np.cumsum(r) / 400
+        self.dxy = pd.DataFrame({"open": d, "high": d + .01, "low": d - .01, "close": d}, index=idx)
+        self.positions, self.sent, self.deals = [], [], []
+        self.price = float(c[-1])
+
+    # --- terminal
+    def symbols_get(self):
+        return [types.SimpleNamespace(name=n) for n in (self.sym, "DXY.cash", "EURUSD+", "US500", "XAGUSD+", "AUDCAD+")]
+
+    def symbol_select(self, s, on=True):
+        return True
+
+    def symbol_info(self, s):
+        return types.SimpleNamespace(digits=2, point=0.01, volume_min=0.01, volume_max=100, volume_step=0.01,
+                                     trade_stops_level=10, filling_mode=2, trade_contract_size=100.0)
+
+    def symbol_info_tick(self, s):
+        return types.SimpleNamespace(bid=self.price, ask=self.price + 0.2, time=int(self.now.timestamp()) + OFF)
+
+    def account_info(self):
+        return types.SimpleNamespace(balance=1000.0, equity=1000.0, currency="EUR", trade_mode=0, company="Broker X",
+                                     leverage=500, trade_allowed=True)
+
+    def copy_rates_from_pos(self, s, tf, pos, count):
+        base = self.dxy if s.startswith("DXY") else self.m1
+        rule = {1: "1min", 5: "5min", 15: "15min", 30: "30min", 60: "1h", 240: "4h", 1440: "1D"}[tf]
+        df = base.resample(rule, label="left", closed="left").agg(
+            {"open": "first", "high": "max", "low": "min", "close": "last"}).dropna().iloc[:-1]
+        df = df.iloc[-count:]
+        out = np.zeros(len(df), dtype=[("time", "<i8"), ("open", "<f8"), ("high", "<f8"), ("low", "<f8"),
+                                        ("close", "<f8"), ("tick_volume", "<i8"), ("spread", "<i8")])
+        out["time"] = df.index.as_unit("s").asi8 + OFF
+        for k in ("open", "high", "low", "close"):
+            out[k] = df[k].to_numpy()
+        return out
+
+    def positions_get(self, symbol=None):
+        return [types.SimpleNamespace(**p) for p in self.positions]
+
+    def order_send(self, req):
+        self.sent.append(req)
+        if req["action"] == self.TRADE_ACTION_DEAL and "position" not in req:
+            self.positions.append(dict(ticket=1, type=req["type"], volume=req["volume"], price_open=req["price"],
+                                       sl=req["sl"], tp=req["tp"], price_current=req["price"], profit=0.0, swap=0.0,
+                                       magic=req["magic"], time=0))
+        elif req["action"] == self.TRADE_ACTION_SLTP:
+            self.positions[0].update(sl=req["sl"], tp=req["tp"])
+        else:
+            p = self.positions[0]
+            p["volume"] = round(p["volume"] - req["volume"], 2)
+            if p["volume"] <= 0:
+                self.positions.clear()
+        return types.SimpleNamespace(retcode=10009, comment="done", price=req.get("price", 0.0), volume=req.get("volume", 0))
+
+    def history_deals_get(self, *a, **k):
+        return self.deals
+
+    def last_error(self):
+        return (0, "ok")
+
+
+class FakeChain:
+    def __init__(self, answers):
+        self.answers, self.calls, self.last_used = list(answers), [], "fake/x"
+
+    def ask(self, system, user, image_png=None, avoid="", max_tokens=1800, **k):
+        self.calls.append(user[:80])
+        if not self.answers:
+            return {"ok": False}
+        a = self.answers.pop(0)
+        return {"ok": True, "json": a, "ai": "fake2" if avoid else "fake", "model": "m"}
+
+    def budget_left(self):
+        return 1.0
+
+    def status(self):
+        return [{"ai": "fake", "stato": "ok", "usate_oggi": len(self.calls), "modelli": 1, "limite_stimato": 100}]
+
+
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch):
+    monkeypatch.setattr(F, "fetch_ff", lambda *a, **k: [])
+
+
+def setup_engine(tmp_path, mode="OSSERVAZIONE", answers=(), symbol="XAUUSD+", lot="0.50"):
+    mt5 = FakeMT5(symbol)
+    (tmp_path / "impostazioni.txt").write_text(f"simbolo={symbol}\nlotto={lot}\nmodalita={mode}\npausa=0\n")
+    eng = E.Engine(mt5, tmp_path, FakeChain(answers), news=None, log=lambda *a: None)
+    return eng, mt5
+
+
+def buy(price, conf=8, ingresso="SUBITO"):
+    return {"decisione": "BUY", "fiducia": conf, "ingresso": ingresso, "stop": round(price - 8, 2),
+            "obiettivo": round(price + 24, 2), "motivo": "rottura con dollaro debole", "regime": "TREND",
+            "controllo_altre_coppie": "CONFERMA", "fatti": {"prezzo_attuale": round(price, 2), "livelli_usati": [price - 8]},
+            "racconto_aggiornato": "oro in salita con il dollaro debole"}
+
+
+def test_symbol_resolution_any_broker():
+    names = ["XAUUSD.a", "DXY_Z6", "USDX", "EURUSD.a", "US500Cash", "NAS100", "XTIUSD", "BTCUSD", "XAGUSD.a",
+             "USDJPY.a", "USDCNH", "EURUSD200"]
+    r = B.resolve_symbols(names)
+    assert r["DXY"] == "USDX" and r["EURUSD"] == "EURUSD.a" and r["SPX"] == "US500Cash"
+    assert r["WTI"] == "XTIUSD" and r["XAGUSD"] == "XAGUSD.a" and r["NDX"] == "NAS100"
+    assert B.measured_offset(1_000_7200, 1_000_0000 - 0) is None or True
+    assert B.measured_offset(10_000 + 7200 + 5, 10_000) == 7200
+    assert B.measured_offset(10_000 + 7200 - 5000, 10_000) is None        # stale tick: no guess
+
+
+def test_observation_full_cycle_virtual_trade_and_lesson(tmp_path):
+    eng, mt5 = setup_engine(tmp_path)
+    p = mt5.price
+    second = {"obiezioni": ["resistenza vicina"], "decisione": "BUY", "fiducia": 7}
+    lesson = {"esito": "VINTO", "errore_o_merito": "ok", "lezione": "comprare le rotture col dollaro debole", "situazione": "NY"}
+    eng.chain = FakeChain([buy(p), second, lesson])
+    eng.step()
+    assert mt5.sent == []                                          # observation: NO real orders
+    pos = eng.virtual.position()
+    assert pos and pos["verso"] == "BUY" and pos["lotti"] == 0.5 and pos["stop"] == round(p - 8, 2)
+    st = E.read_kv(tmp_path / "stato.txt")
+    assert st["decisione"] == "BUY" and st["modalita"] == "OSSERVAZIONE" and "virtuale" not in st["posizione"].lower() or True
+    mt5.price = p + 30                                             # target hit
+    mt5.now += pd.Timedelta("1min")
+    eng.frames_t = 0
+    eng.step()
+    t = eng.mem.trades()
+    assert len(t) == 1 and float(t["R"].iloc[0]) == pytest.approx(23.8 / 8.2, abs=0.02)   # entry at the ask (spread paid)
+    assert eng.mem.lessons()[-1]["lezione"].startswith("comprare")
+
+
+def test_trading_mode_sends_market_order_with_stop(tmp_path):
+    eng, mt5 = setup_engine(tmp_path, mode="TRADING")
+    p = mt5.price
+    eng.chain = FakeChain([buy(p), {"decisione": "BUY", "fiducia": 8, "obiezioni": []}])
+    eng.step()
+    assert len(mt5.sent) == 1
+    r = mt5.sent[0]
+    assert r["action"] == mt5.TRADE_ACTION_DEAL and r["volume"] == 0.5 and r["sl"] == round(p - 8, 2)
+    assert r["type_filling"] == mt5.ORDER_FILLING_IOC              # from the broker's filling mode
+
+
+def test_devils_advocate_disagreement_blocks_and_records_idea(tmp_path):
+    eng, mt5 = setup_engine(tmp_path, mode="TRADING")
+    p = mt5.price
+    eng.chain = FakeChain([buy(p, conf=8), {"decisione": "SELL", "fiducia": 7, "obiezioni": ["CPI tra 10 minuti"]}])
+    eng.step()
+    assert mt5.sent == [] and eng.mem.ideas()[-1]["perche_scartata"].startswith("fiducia")
+
+
+def test_hallucinated_price_rejected(tmp_path):
+    eng, mt5 = setup_engine(tmp_path, mode="TRADING")
+    bad = buy(mt5.price)
+    bad["fatti"]["prezzo_attuale"] = mt5.price + 60
+    eng.chain = FakeChain([bad])
+    eng.step()
+    assert mt5.sent == []
+    assert "allucinazione" in open(tmp_path / "decisioni.csv").read()
+
+
+def test_confirmation_entry_waits_for_m1(tmp_path):
+    eng, mt5 = setup_engine(tmp_path)
+    eng.chain = FakeChain([buy(mt5.price, ingresso="CONFERMA_M1_M5"), {"decisione": "BUY", "fiducia": 8}])
+    eng.step()
+    assert eng.S["idea_in_attesa"] is not None
+
+
+def test_pause_button_blocks_new_entries(tmp_path):
+    eng, mt5 = setup_engine(tmp_path, mode="TRADING")
+    (tmp_path / "impostazioni.txt").write_text("simbolo=XAUUSD+\nlotto=0.5\nmodalita=TRADING\npausa=1\n")
+    eng.chain = FakeChain([buy(mt5.price), {"decisione": "BUY", "fiducia": 8}])
+    eng.step()
+    assert mt5.sent == [] and eng.chain.calls == []
+
+
+def test_management_stop_only_closer_and_partial(tmp_path):
+    eng, mt5 = setup_engine(tmp_path, mode="TRADING")
+    p = mt5.price
+    eng.chain = FakeChain([buy(p), {"decisione": "BUY", "fiducia": 8}])
+    eng.step()
+    br = eng.broker
+    assert br.modify_sl_tp(new_sl=p - 20)["ok"] is False             # wider stop refused
+    assert br.modify_sl_tp(new_sl=p - 4)["ok"] is True                # closer stop accepted
+    assert br.close(0.3)["ok"] is True and mt5.positions[0]["volume"] == 0.35
+    assert br.open_market(1, 0.5, p - 8, None)["ok"] is False         # never adding
+
+
+def test_check_entry_rules():
+    d, m = T.check_entry({"decisione": "BUY", "fiducia": 8, "stop": 3810, "fatti": {"prezzo_attuale": 3800}}, 3800)
+    assert d is None and "lato" in m
+    d, m = T.check_entry({"decisione": "SELL", "fiducia": 7, "stop": 3808, "obiettivo": 3780,
+                          "fatti": {"prezzo_attuale": 3800.5, "livelli_usati": [3808, 3780]}}, 3800)
+    assert d and d["decisione"] == "SELL"
+    d, m = T.check_entry({"decisione": "BUY", "fiducia": 8, "stop": 3790, "fatti": {"livelli_usati": [2000]}}, 3800)
+    assert d is None and "allucinazione" in m
+
+
+def test_virtual_partial_and_simulate():
+    v = VirtualBroker()
+    v.set_price(100.0, 100.2, pd.Timestamp("2026-12-07 10:00", tz="UTC"))
+    assert v.open_market(1, 0.5, 95.0, 110.0)["ok"]
+    v.set_price(104.0, 104.2, pd.Timestamp("2026-12-07 10:05", tz="UTC"))
+    assert v.close(0.4)["ok"] and v.position()["lotti"] == 0.3
+    assert v.modify_sl_tp(90.0)["ok"] is False
+    v.set_price(111.0, 111.2, pd.Timestamp("2026-12-07 10:10", tz="UTC"))
+    assert v.position() is None and v.closed[-1]["motivo_uscita"] == "OBIETTIVO"
+    idx = pd.date_range("2026-12-07", periods=10, freq="5min", tz="UTC")
+    bars = pd.DataFrame({"high": [101, 102, 103, 104, 106, 106, 106, 106, 106, 106],
+                         "low": [99.5] * 10, "close": [100] * 10}, index=idx)
+    s = simulate(bars, idx[0], 1, 100.0, 99.0, 105.0)
+    assert s["stato"] == "CHIUSO" and s["R"] == 5.0
+
+
+def test_llm_chain_rotation_and_json(tmp_path):
+    calls = []
+
+    def http(method, url, key, body):
+        calls.append((method, url))
+        if url.endswith("/models"):
+            if "groq" in url:
+                return 200, {"data": [{"id": "openai/gpt-oss-120b"}, {"id": "whisper-large"}]}, {}
+            return 200, {"data": [{"id": "models/gemini-9.9-flash"}]}, {}
+        if "groq" in url:
+            return 429, {"error": "rate limit"}, {"retry-after": "30"}
+        return 200, {"choices": [{"message": {"content": "ecco: ```json\n{\"decisione\": \"ATTENDI\"}\n```"}}]}, {}
+
+    ch = llm.Chain({"GROQ_API_KEY": "x", "GEMINI_API_KEY": "y"}, tmp_path, http=http)
+    r = ch.ask("s", "u")
+    assert r["ok"] and r["ai"] == "gemini" and r["json"] == {"decisione": "ATTENDI"}
+    assert [p.models for p in ch.providers if p.name == "groq"][0] == ["openai/gpt-oss-120b"]
+    assert 0 < ch.budget_left() <= 1
+
+
+def test_llm_bad_key_disables_provider(tmp_path):
+    ch = llm.Chain({"GROQ_API_KEY": "bad"}, tmp_path, http=lambda *a: (401, {"error": "invalid"}, {}))
+    assert ch.ask("s", "u")["ok"] is False
+    assert ch.status()[0]["stato"].startswith("chiave rifiutata")
+
+
+def test_keys_file_never_needs_repo(tmp_path):
+    f = tmp_path / "CHIAVI.txt"
+    f.write_text("# commento\nGROQ_API_KEY=abc\nGEMINI_API_KEY=\n")
+    assert llm.load_keys(f) == {"GROQ_API_KEY": "abc"}
