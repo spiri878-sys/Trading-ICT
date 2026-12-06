@@ -170,3 +170,19 @@ Limite onesto: un'AI non si può provare sul passato, perché ha visto i prezzi 
 - **Ultima riserva (facoltativa):** un modello locale gratuito sul PC (Ollama). Senza limiti, ma meno intelligente e solo se il PC regge.
 - **Se tutto tace:** nessuna nuova entrata. La posizione aperta resta con stop e obiettivo già presso il broker. Il pannello lo mostra in rosso.
 - Stima con la squadra completa: circa 500-700 richieste al giorno, divise su più fornitori. Va misurata nella prima settimana.
+
+## 14. Controllo prima di ogni entrata: altre coppie e notizie
+
+Prima di ogni BUY o SELL, il bot fa un controllo dedicato. I dati sono presi in tempo reale dai simboli del broker in MT5, con i nomi Vantage (per esempio con il suffisso "+").
+
+- **Dollaro e valute legate all'oro:** DXY (o il paniere ricostruito), EURUSD, GBPUSD, USDJPY, USDCHF, AUDUSD, USDCNH. Su M5, M15 e H1 si guarda se confermano o contraddicono l'entrata. Per esempio, un BUY sull'oro con il dollaro che sale forte è contro corrente.
+- **Oro in altre valute:** XAUEUR, XAUJPY, XAUAUD, se il broker li ha. Servono a distinguere un movimento dell'oro da un semplice movimento del dollaro.
+- **Mercati fratelli:**
+  - argento (XAGUSD) e rapporto oro/argento;
+  - rendimenti USA (US10Y), anche dai future se presenti;
+  - S&P500 e Nasdaq;
+  - VIX;
+  - petrolio;
+  - BTC.
+- **Notizie degli ultimi 30 minuti** e prossimo evento del calendario di **qualsiasi valuta**. Una notizia improvvisa contraria va citata nella decisione.
+- **Esito del controllo nel JSON:** `conferma` / `neutro` / `contro`, con l'elenco di chi conferma e chi contraddice. L'AI deve spiegare perché entra se il controllo dice `contro`. Il pagellino misura il risultato per ciascun esito del controllo.

@@ -60,6 +60,10 @@ SEZIONI = [
         "Ogni decisione ha stop, obiettivo, motivo e 'cosa mi farebbe cambiare idea'.",
         "L'avvocato del diavolo, un'altra AI di un fornitore diverso, cerca i motivi per non entrare. Dà un "
         "parere, non un veto: decide il capo.",
+        "Prima di ogni entrata, controllo delle altre coppie in tempo reale da MT5: dollaro, EURUSD, GBPUSD, "
+        "USDJPY, USDCHF, AUDUSD, USDCNH, oro in euro e yen, argento, rendimenti USA, borse, VIX, petrolio, BTC. "
+        "Più le notizie degli ultimi 30 minuti e il prossimo evento di qualsiasi valuta. Esito: conferma, neutro "
+        "o contro. Se è contro, l'AI deve spiegare perché entra lo stesso.",
         "Entrata sempre a mercato: niente pendenti, niente limiti.",
     ]),
     ("6. Eventi grossi (NFP, CPI, FOMC, banche centrali)", [
