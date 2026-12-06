@@ -86,6 +86,17 @@ SEZIONI = [
         "Occasioni perse: anche le entrate scartate vengono seguite per finta. Se erano buone, impara che è "
         "troppo prudente. Così non diventa un bot che entra una volta l'anno (guida: circa 1-3 entrate al giorno).",
     ]),
+    ("8b. Da trader vero (proposte mie)", [
+        "Racconto continuo dell'oro: sa sempre cosa sta succedendo e perché, e lo aggiorna invece di ripartire da zero.",
+        "Piano di giornata prima di Londra e di New York: livelli, eventi, scenari 'se succede questo, faccio quello'.",
+        "Statistiche vere dai nostri dati 2008-2026: reazione dell'oro a ogni NFP, CPI e FOMC, e comportamento "
+        "tipico per orario (apertura di Londra e NY, ore morte).",
+        "Anti-allucinazione: ogni numero che l'AI cita viene controllato. Se sbaglia i fatti, la decisione è scartata.",
+        "Rischio coerente con il tuo lotto fisso: se lo stop è troppo largo per il rischio massimo, non entra.",
+        "Al massimo 1 rientro dopo uno stop, e solo se spiega cosa è cambiato. Notte e weekend vanno motivati.",
+        "Una lezione diventa regola solo dopo almeno 10 casi. Ogni versione del bot ha un numero, e il pagellino "
+        "le confronta. Tasto STOP sul pannello. Una posizione alla volta all'inizio.",
+    ]),
     ("9. Limiti di ferro (nel codice, l'AI non li tocca)", [
         "Solo XAUUSD, solo a mercato. Lotto fisso scelto da te. Stop obbligatorio, inviato al broker insieme "
         "all'ordine, che si può solo avvicinare. Niente martingala, grid, hedging o mediazioni. Tetto di "

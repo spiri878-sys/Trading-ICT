@@ -186,3 +186,21 @@ Prima di ogni BUY o SELL, il bot fa un controllo dedicato. I dati sono presi in 
   - BTC.
 - **Notizie degli ultimi 30 minuti** e prossimo evento del calendario di **qualsiasi valuta**. Una notizia improvvisa contraria va citata nella decisione.
 - **Esito del controllo nel JSON:** `conferma` / `neutro` / `contro`, con l'elenco di chi conferma e chi contraddice. L'AI deve spiegare perché entra se il controllo dice `contro`. Il pagellino misura il risultato per ciascun esito del controllo.
+
+## 15. Aggiunte proposte da me (06/12/2026), dopo la giusta osservazione dell'utente
+
+1. **Racconto continuo dell'oro.** Un testo breve sempre aggiornato: cosa sta succedendo all'oro, perché si è mosso oggi e questa settimana, chi lo muove, in che regime è. Il bot lo rilegge e lo corregge a ogni risveglio, invece di ripartire da zero ogni 15 minuti.
+2. **Piano di giornata, come un trader vero:**
+   - prima di Londra e prima di New York: livelli chiave, eventi, scenari ("se rompe 3.820 con il dollaro debole cerco BUY fino a..., se perde 3.760...");
+   - entrare fuori piano va spiegato.
+3. **Notizie importanti** (già in 2b): previsione prima del dato, poi entrata prima (fino a 15 minuti prima), dopo il dato, oppure stare fuori.
+4. **Statistiche vere sugli eventi.** Dai nostri dati 2008-2026 calcolo come ha reagito l'oro a ogni NFP, CPI e FOMC: direzione, ampiezza, se il primo scatto tiene o si gira. Con lo storico gratuito di previsto e uscito, se si trova, anche la reazione per sorpresa. Il bot riceve questi numeri veri, non ricordi vaghi.
+5. **Statistiche dell'orario.** Come si muove di solito l'oro all'apertura di Londra, all'apertura di NY e nelle ore morte (falsi movimenti, inversioni), calcolato sui nostri dati.
+6. **Rischio coerente con il lotto fisso.** Se lo stop richiesto dall'AI, con il lotto scelto dall'utente, supera il rischio massimo per operazione (InpMaxRiskPerTradePct), il bot NON entra e annota il motivo. Il lotto non si cambia mai.
+7. **Anti-allucinazione.** Ogni numero che l'AI cita (prezzi, livelli, eventi) viene controllato sui dati veri. Se sbaglia i fatti, la decisione è scartata e si annota.
+8. **Rientri senza vendetta.** Dopo uno stop può rientrare sulla stessa idea al massimo 1 volta, e solo se spiega cosa è cambiato.
+9. **Notte e weekend.** La decisione di tenere aperto di notte (swap) o nel weekend (gap del lunedì) fa parte della gestione AI e va motivata.
+10. **Lezioni con il buon senso.** Una lezione diventa regola solo dopo almeno 10 casi simili. Con meno casi resta un'ipotesi, così il bot non si costruisce superstizioni.
+11. **Versioni.** Ogni cambio di prompt, modello o fascicolo ha un numero di versione. Il pagellino confronta le versioni, così si sa se una modifica ha migliorato o peggiorato.
+12. **Tasto STOP sul pannello** (senza Telegram): ferma subito le nuove entrate. Le posizioni aperte restano con il loro stop.
+13. **Massimo 1 posizione aperta alla volta** all'inizio. Più posizioni solo se il pagellino lo giustifica e l'utente approva.
